@@ -21,7 +21,7 @@
   function mascot(opts) {
     const o = Object.assign({ mood: 'happy', bubble: 'TING!', size: 200 }, opts || {});
     const bubble = o.bubble
-      ? `<g class="ting-bubble"><path d="M148 18h56a12 12 0 0 1 12 12v22a12 12 0 0 1-12 12h-30l-12 12 2-12h-16a12 12 0 0 1-12-12V30a12 12 0 0 1 12-12z" fill="${YELLOW}" stroke="${INK}" stroke-width="4"/><text x="176" y="49" text-anchor="middle" font-family="Baloo 2, sans-serif" font-weight="800" font-size="20" fill="${INK}">${o.bubble}</text></g>`
+      ? `<g class="ting-bubble"><path d="M148 18h56a12 12 0 0 1 12 12v22a12 12 0 0 1-12 12h-30l-12 12 2-12h-16a12 12 0 0 1-12-12V30a12 12 0 0 1 12-12z" fill="${YELLOW}" stroke="${INK}" stroke-width="4"/><text x="176" y="49" text-anchor="middle" font-family="Baloo 2, sans-serif" font-weight="800" font-size="${o.bubble.length <= 5 ? 20 : 15}" fill="${INK}">${o.bubble}</text></g>`
       : '';
     return `<svg class="mascot" viewBox="0 0 230 230" width="${o.size}" height="${o.size}" role="img" aria-label="Nhân vật Ting">
       <ellipse cx="106" cy="214" rx="56" ry="9" fill="${INK}" opacity=".12"/>
