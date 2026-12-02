@@ -212,10 +212,22 @@
   $('#filters').addEventListener('input', () => { clearTimeout(filterTimer); filterTimer = setTimeout(() => { page = 1; loadRows(); }, 250); });
   $('#filters').addEventListener('reset', () => setTimeout(() => { page = 1; loadRows(); }));
   $('#pager').addEventListener('click', (e) => { const b = e.target.closest('[data-page]'); if (b && !b.disabled) { page = Number(b.dataset.page); loadRows(); } });
-  $('#exportBox').addEventListener('click', (e) => {
+  $('#exportBox').addEventListener('click', async (e) => {
     const b = e.target.closest('[data-export]');
-    if (!b) return;
-    window.location.href = `/api/admin/export?format=${b.dataset.export}&${filterQuery()}`;
+    if (!b || b.disabled) return;
+    const label = b.textContent;
+    b.disabled = true; b.textContent = 'Đang xuất...';
+    try {
+      const t = await api(`/api/admin/export?${filterQuery()}`);
+      const blob = b.dataset.export === 'xlsx' ? window.EXPORTER.toXLSX(t) : window.EXPORTER.toCSV(t);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `tinh-truoc-khi-ting_${t.exportedAt.replace(/[: ]/g, '-')}.${b.dataset.export}`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    } catch (ex) {
+      if (ex.message !== 'unauth') alert(ex.message);
+    } finally { b.disabled = false; b.textContent = label; }
   });
 
   /* ---------------- Ngăn chi tiết ---------------- */
