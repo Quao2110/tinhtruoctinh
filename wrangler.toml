@@ -1,0 +1,16 @@
+name = "tinhtruockhiting"
+main = "src/worker.js"
+compatibility_date = "2025-11-01"
+
+# Giao diện khảo sát + trang quản trị (file tĩnh)
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "404-page"
+
+# Cơ sở dữ liệu D1 (tạo bằng: npx wrangler d1 create tinhtruockhiting)
+[[d1_databases]]
+binding = "DB"
+database_name = "tinhtruockhiting"
+database_id = "3d2ed95a-9d29-4870-b27c-a62451439443"
+migrations_dir = "migrations"

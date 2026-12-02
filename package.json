@@ -3,16 +3,12 @@
   "version": "1.0.0",
   "private": true,
   "description": "Mini website khảo sát TÍNH TRƯỚC KHI TING - chiến dịch Con Nhà \"Lính\", Tính Rồi Mua",
-  "main": "server.js",
   "scripts": {
-    "start": "node server.js",
-    "user": "node scripts/user.js"
+    "dev": "wrangler d1 migrations apply DB --local && wrangler dev",
+    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy",
+    "admin": "node scripts/create-admin.mjs"
   },
-  "engines": {
-    "node": ">=22.5.0"
-  },
-  "dependencies": {
-    "exceljs": "^4.4.0",
-    "express": "^4.21.2"
+  "devDependencies": {
+    "wrangler": "^4.170.0"
   }
 }
