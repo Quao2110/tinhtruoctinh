@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Quản trị · Tính Trước Khi Ting</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <!-- Đăng nhập -->
+  <main id="login" class="login" hidden>
+    <form class="login-card" id="loginForm" autocomplete="on">
+      <div class="logo">TÍNH TRƯỚC KHI <b>TING</b></div>
+      <h1>Khu vực quản trị</h1>
+      <label>Tên đăng nhập<input name="username" autocomplete="username" required></label>
+      <label>Mật khẩu<input name="password" type="password" autocomplete="current-password" required></label>
+      <p class="form-err" id="loginErr" hidden></p>
+      <button class="btn primary" type="submit">Đăng nhập</button>
+    </form>
+  </main>
+
+  <!-- Dashboard -->
+  <div id="dash" hidden>
+    <header class="top">
+      <div class="logo">TÍNH TRƯỚC KHI <b>TING</b> <span class="tag">Admin</span></div>
+      <div class="top-right">
+        <span class="updated" id="updated"></span>
+        <button class="btn" id="btnRefresh" type="button">Làm mới</button>
+        <span class="who" id="who"></span>
+        <button class="btn" id="btnLogout" type="button">Đăng xuất</button>
+      </div>
+    </header>
+    <nav class="tabs" id="tabs" role="tablist">
+      <button role="tab" data-tab="overview" aria-selected="true">Tổng quan</button>
+      <button role="tab" data-tab="campaign">Campaign Evaluation</button>
+      <button role="tab" data-tab="decision">Decision Check</button>
+      <button role="tab" data-tab="intention">Intention Check</button>
+      <button role="tab" data-tab="audience">Audience Analysis</button>
+      <button role="tab" data-tab="data">Dữ liệu</button>
+    </nav>
+    <main class="content">
+      <section data-panel="overview"></section>
+      <section data-panel="campaign" hidden></section>
+      <section data-panel="decision" hidden></section>
+      <section data-panel="intention" hidden></section>
+      <section data-panel="audience" hidden></section>
+      <section data-panel="data" hidden>
+        <div class="panel">
+          <form class="filters" id="filters">
+            <label>Trạng thái<select name="status"><option value="">Tất cả</option><option value="completed">Hợp lệ - Hoàn thành</option><option value="in_progress">Chưa hoàn thành</option><option value="invalid">Không hợp lệ</option></select></label>
+            <label>Nhóm tuổi<select name="age"><option value="">Tất cả</option></select></label>
+            <label>TP.HCM<select name="location"><option value="">Tất cả</option></select></label>
+            <label>Trải nghiệm BNPL<select name="bnpl"><option value="">Tất cả</option></select></label>
+            <label>Tiếp cận chiến dịch<select name="exposure"><option value="">Tất cả</option></select></label>
+            <label>Từ ngày<input type="date" name="from"></label>
+            <label>Đến ngày<input type="date" name="to"></label>
+            <label>Response ID<input name="q" placeholder="Tìm theo ID"></label>
+            <div class="filter-actions">
+              <button class="btn" type="reset">Xóa lọc</button>
+              <span class="export" id="exportBox">
+                <button class="btn primary" type="button" data-export="xlsx">Xuất Excel (.xlsx)</button>
+                <button class="btn" type="button" data-export="csv">Xuất CSV</button>
+              </span>
+            </div>
+          </form>
+          <p class="muted" id="tableInfo"></p>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>Response ID</th><th>Trạng thái</th><th>Bắt đầu</th><th>Hoàn thành</th><th>Tuổi</th><th>BNPL</th><th>Tiếp cận</th><th>DC</th><th>INT</th><th></th></tr></thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <div class="pager" id="pager"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Chi tiết phản hồi -->
+  <div class="drawer" id="drawer" hidden>
+    <div class="drawer-bg" data-close></div>
+    <aside class="drawer-body" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+      <div class="drawer-head"><h2 id="drawerTitle">Chi tiết phản hồi</h2><button class="btn" data-close type="button">Đóng</button></div>
+      <div id="drawerContent"></div>
+    </aside>
+  </div>
+
+  <script src="/shared/survey-config.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
