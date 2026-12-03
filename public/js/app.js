@@ -185,12 +185,21 @@
     const opt = Object.assign({ back: true, next: 'TIẾP TỤC' }, o || {});
     return `<div class="nav">${opt.back && canGoBack() ? '<button type="button" class="btn btn-ghost" data-act="back">Quay lại</button>' : ''}<button type="button" class="btn btn-primary" data-act="next">${esc(opt.next)}</button></div>`;
   }
+  // Nhân vật dẫn đường: điện thoại hiện trong thẻ; máy tính màn rộng hiện to ở bên trái/phải ngoài khung (#sideGuide)
   const guide = () => {
     const g = T.guides && T.guides[state.step];
     if (!g) return '';
     const side = Object.keys(T.guides).indexOf(state.step) % 2 ? 'from-r' : 'from-l';
     return `<div class="guide ${side}"><span class="actor ${side}">${ART.character(g.c)}</span>${g.say ? `<div class="bubble">${esc(g.say)}</div>` : ''}</div>`;
   };
+  const sideGuide = document.getElementById('sideGuide');
+  let sideKey = null;
+  function updateSideGuide() {
+    const key = terminal ? null : state.step;
+    if (!sideGuide || key === sideKey) return; // không chạy lại hiệu ứng khi chỉ chọn đáp án
+    sideKey = key;
+    sideGuide.innerHTML = key ? guide() : '';
+  }
   const section = (label) => `<span class="eyebrow">${esc(label)}</span>${guide()}`;
   const speech = (name, say, cls) => `<div class="speaker ${cls || ''}">${ART.character(name)}${say ? `<div class="bubble">${esc(say)}</div>` : ''}</div>`;
 
@@ -475,6 +484,7 @@
     app.innerHTML = terminal ? TERMINAL[terminal]() : STEPS[state.step].render();
     app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter');
     updateProgress();
+    updateSideGuide();
     if (focusTop !== false) window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -614,7 +624,7 @@
     else if (name === 'fanpage' && state.completed) saveWith('feedback').catch(() => {}); // vẫn mở link bình thường
   });
   // Chạm vào nhân vật: nhảy lên một cái
-  app.addEventListener('pointerdown', (e) => {
+  document.addEventListener('pointerdown', (e) => {
     const c = e.target.closest('.char');
     if (!c) return;
     c.classList.remove('boing'); void c.offsetWidth; c.classList.add('boing');

@@ -160,7 +160,7 @@ p { margin: 0 0 .8em; }
 
 /* Nhân vật dẫn đường ở đầu mỗi màn: đứng giữa, chạy vào từ hai bên (xen kẽ) */
 .guide { display: flex; justify-content: center; align-items: flex-end; gap: 10px; overflow-x: clip; margin: -16px -18px 12px; padding: 22px 18px 0; }
-.guide .char { width: 78px; flex: none; }
+.guide .char { width: auto; max-width: none; height: 150px; flex: none; }
 .guide .bubble { align-self: center; margin-top: 0; animation-delay: .95s; }
 .guide.from-r { flex-direction: row-reverse; }
 .guide.from-r .bubble { transform-origin: 100% 100%; }
@@ -175,6 +175,22 @@ p { margin: 0 0 .8em; }
 .cast-item.lead .char { height: min(140px, 26vw); }
 .hero h1 span { animation: ting 4s ease-in-out 1.6s infinite; }
 .btn-home { margin-top: 14px; }
+
+/* Máy tính màn rộng: nhân vật dẫn đường đứng to bên ngoài khung, bên trái hoặc phải */
+.side-guide { display: none; }
+@media (min-width: 1280px) {
+  .card .guide { display: none; }
+  .side-guide { display: block; position: fixed; left: 0; right: 0; bottom: 0; height: 0; z-index: 5; pointer-events: none; }
+  .side-guide .guide { position: absolute; bottom: 28px; width: 300px; display: flex; flex-direction: column; align-items: center; gap: 14px; margin: 0; padding: 0; overflow: visible; pointer-events: auto; }
+  .side-guide .guide.from-l { left: calc((50% - 320px) / 2 - 150px); }
+  .side-guide .guide.from-r { right: calc((50% - 320px) / 2 - 150px); }
+  .side-guide .guide .char { width: auto; max-width: none; height: min(300px, 42vh); transform-origin: 50% 100%; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .side-guide .bubble { order: -1; align-self: center; max-width: 250px; font-size: 19px; padding: 12px 18px; border-radius: 20px;
+    transform-origin: 50% 100%; animation: bubbleIn .45s cubic-bezier(.3, 1.4, .5, 1) .95s both; }
+  .side-guide .bubble::after, .side-guide .guide.from-r .bubble::after { left: 50%; right: auto; top: auto; bottom: -9px; margin-left: -7px;
+    border: 0; border-right: 2px solid var(--navy); border-bottom: 2px solid var(--navy); }
+  .side-guide .char.boing { animation: boing .6s ease both, idle 5.5s ease-in-out .6s infinite !important; }
+}
 
 /* Trang giới thiệu */
 .hero { text-align: center; padding: 4px 4px 4px; }
@@ -417,7 +433,7 @@ textarea.text-input:focus { outline: none; border-color: var(--navy); box-shadow
   .cast { gap: 14px; }
   .cast-item .char { height: 120px; }
   .cast-item.lead .char { height: 165px; }
-  .guide .char { width: 86px; }
+  .guide .char { height: 170px; }
   .scene .speaker .char { width: 130px; }
   .product { grid-template-columns: 170px 1fr; }
   .product-art, .product-img { max-height: 150px; }
