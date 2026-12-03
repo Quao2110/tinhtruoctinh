@@ -4,7 +4,7 @@ import metrics from '../lib/metrics.js';
 import table from '../lib/table.js';
 import { verifyUser, sessionCookie, clearCookie, currentUser } from './auth.js';
 
-const { sanitizeAnswers, eligibility, missingRequired, derived } = survey;
+const { sanitizeAnswers, keepLocked, eligibility, missingRequired, derived, roundComplete, ROUND_KEYS } = survey;
 const { buildSummary } = metrics;
 const { toTable, vnTime } = table;
 
@@ -39,23 +39,29 @@ async function readBody(request) {
 }
 
 /* ---------- Truy cập dữ liệu ---------- */
+const safeJson = (s, fb) => { try { return JSON.parse(s); } catch (_) { return fb; } };
 const parse = (row) => {
   if (!row) return null;
-  let answers = {};
-  try { answers = JSON.parse(row.answers); } catch (_) { /* rỗng */ }
-  return { ...row, answers };
+  const rounds = safeJson(row.rounds_done || '[]', []);
+  return { ...row, answers: safeJson(row.answers, {}), rounds_done: Array.isArray(rounds) ? rounds : [] };
 };
 const getResponse = async (db, id) => parse(await db.prepare('SELECT * FROM responses WHERE id = ?').bind(id).first());
 const allResponses = async (db) => (await db.prepare('SELECT * FROM responses ORDER BY started_at DESC').all()).results.map(parse);
 function saveResponse(db, r) {
-  return db.prepare(`UPDATE responses SET status = ?, eligible = ?, completed_at = ?, updated_at = ?, last_step = ?, answers = ? WHERE id = ?`)
+  return db.prepare(`UPDATE responses SET status = ?, eligible = ?, completed_at = ?, updated_at = ?, last_step = ?, answers = ?, rounds_done = ? WHERE id = ?`)
     .bind(r.status, r.eligible === null || r.eligible === undefined ? null : (r.eligible ? 1 : 0), r.completed_at || null,
-      new Date().toISOString(), r.last_step || null, JSON.stringify(r.answers || {}), r.id)
+      new Date().toISOString(), r.last_step || null, JSON.stringify(r.answers || {}), JSON.stringify(r.rounds_done || []), r.id)
     .run();
 }
 
 const ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const STEP_RE = /^[a-z_]{1,40}$/;
+const STEP_RE = /^[a-z0-9_]{1,40}$/;
+const SOURCE_RE = /^[\w.\-]{1,60}$/;
+
+function scores(r) {
+  const d = derived(r.answers, r.rounds_done);
+  return { decision: d.decision_score, calculation: d.calculation_score, integrated: d.integrated_score, roundsDone: r.rounds_done };
+}
 
 /* ======================= API KHẢO SÁT ======================= */
 async function saveAnswers(request, env, id) {
@@ -71,44 +77,69 @@ async function saveAnswers(request, env, id) {
   if (r.status === 'invalid') return json({ error: 'Phản hồi này đã kết thúc.', status: r.status }, 409);
 
   if (r.status === 'completed') {
-    // Đã hoàn thành: chỉ nhận góp ý; gửi trùng "complete" trả về kết quả cũ.
+    // Đã hoàn thành: chỉ nhận Website Feedback (WF1, WF2); gửi trùng "complete" trả về kết quả cũ.
     if (action === 'feedback') {
       const answers = { ...r.answers };
-      if (clean.feedback) answers.feedback = clean.feedback; else delete answers.feedback;
+      ['wf1', 'wf2'].forEach((k) => { if (clean[k] !== undefined) answers[k] = clean[k]; else delete answers[k]; });
       await saveResponse(env.DB, { ...r, answers, last_step: 'done' });
     }
-    return json({ status: r.status, eligible: true, score: derived(r.answers).dc_score, duplicate: action === 'complete' });
+    return json({ status: r.status, eligible: true, ...scores(r), duplicate: action === 'complete' });
   }
 
-  const next = { ...r, answers: clean, last_step: step };
-  const elig = eligibility(clean);
+  // Phản hồi chưa hoàn thành không lưu Website Feedback; Round đã xác nhận không được sửa.
+  delete clean.wf1; delete clean.wf2;
+  const next = { ...r, answers: keepLocked(clean, r.answers, r.rounds_done), last_step: step };
+  const elig = eligibility(next.answers);
   next.eligible = elig;
 
   if (action === 'screen') {
     if (elig === null) return json({ error: 'Vui lòng trả lời đủ 3 câu hỏi sàng lọc.' }, 400);
     if (!elig) { next.status = 'invalid'; next.completed_at = new Date().toISOString(); }
+  } else if (action === 'round') {
+    const rk = body.round;
+    if (!ROUND_KEYS.includes(rk) || elig !== true) return json({ error: 'Round không hợp lệ.' }, 400);
+    if (!r.rounds_done.includes(rk)) {
+      if (!roundComplete(rk, next.answers)) return json({ error: 'Hãy trả lời đủ câu hỏi của Round này.' }, 400);
+      next.rounds_done = [...r.rounds_done, rk];
+    }
   } else if (action === 'complete') {
-    const missing = missingRequired(clean);
-    if (elig !== true || missing.length) return json({ error: 'Còn câu hỏi bắt buộc chưa trả lời.', missing }, 400);
+    const missing = missingRequired(next.answers);
+    const roundsLeft = ROUND_KEYS.filter((k) => !next.rounds_done.includes(k));
+    if (elig !== true || missing.length || roundsLeft.length) return json({ error: 'Còn câu hỏi bắt buộc chưa trả lời.', missing, roundsLeft }, 400);
     next.status = 'completed';
     next.completed_at = new Date().toISOString();
   }
 
   await saveResponse(env.DB, next);
-  return json({ status: next.status, eligible: elig, score: derived(clean).dc_score });
+  return json({ status: next.status, eligible: elig, ...scores(next) });
 }
 
 /* ======================= API QUẢN TRỊ ======================= */
 function filterResponses(list, q) {
   const g = (k) => q.get(k);
+  const num = (k) => (g(k) === null || g(k) === '' ? null : Number(g(k)));
   if (g('status')) list = list.filter((r) => r.status === g('status'));
-  if (g('age')) list = list.filter((r) => r.answers.age === g('age'));
-  if (g('location')) list = list.filter((r) => r.answers.location === g('location'));
-  if (g('bnpl')) list = list.filter((r) => r.answers.bnpl === g('bnpl'));
+  if (g('valid')) list = list.filter((r) => String(r.eligible) === (g('valid') === 'yes' ? '1' : '0'));
   if (g('exposure')) list = list.filter((r) => r.answers.q2 === g('exposure'));
   if (g('from')) list = list.filter((r) => vnTime(r.started_at).slice(0, 10) >= g('from'));
   if (g('to')) list = list.filter((r) => vnTime(r.started_at).slice(0, 10) <= g('to'));
   if (g('q')) list = list.filter((r) => r.id.includes(g('q').toLowerCase()));
+  const needD = g('module') || g('dc') || num('int_min') !== null || num('int_max') !== null;
+  if (needD) {
+    list = list.map((r) => ({ r, d: derived(r.answers, r.rounds_done) }));
+    const m = g('module');
+    const MOD = {
+      campaign_done: (d) => d.campaign_done, campaign_todo: (d) => !d.campaign_done,
+      dc_done: (d) => d.main_rounds_done, dc_todo: (d) => !d.main_rounds_done,
+      final_done: (d) => d.decision_done,
+      int_done: (d) => d.intention_done, int_todo: (d) => !d.intention_done
+    };
+    if (m && MOD[m]) list = list.filter((x) => MOD[m](x.d));
+    if (g('dc')) list = list.filter((x) => x.d.decision_score === Number(g('dc')));
+    if (num('int_min') !== null) list = list.filter((x) => x.d.int_mean !== null && x.d.int_mean >= num('int_min'));
+    if (num('int_max') !== null) list = list.filter((x) => x.d.int_mean !== null && x.d.int_mean <= num('int_max'));
+    list = list.map((x) => x.r);
+  }
   return list;
 }
 
@@ -136,7 +167,8 @@ async function adminRoute(request, env, url, ip) {
       allResponses(env.DB),
       env.DB.prepare('SELECT COUNT(*) AS n FROM visits').first()
     ]);
-    return json(buildSummary(list, visits.n));
+    const filtered = filterResponses(list, url.searchParams);
+    return json({ ...buildSummary(filtered, visits.n), filtered: filtered.length !== list.length, totalAll: list.length });
   }
 
   if (path === '/api/admin/responses') {
@@ -146,12 +178,12 @@ async function adminRoute(request, env, url, ip) {
     return json({
       total: list.length, page, pageSize,
       items: list.slice((page - 1) * pageSize, page * pageSize).map((r) => {
-        const d = derived(r.answers);
+        const d = derived(r.answers, r.rounds_done);
         return {
-          id: r.id, status: r.status, eligible: r.eligible,
+          id: r.id, status: r.status, eligible: r.eligible, source: r.source,
           startedAt: vnTime(r.started_at), completedAt: vnTime(r.completed_at), lastStep: r.last_step,
-          age: r.answers.age || null, bnpl: r.answers.bnpl || null, exposure: r.answers.q2 || null,
-          dcScore: d.dc_score, intScore: d.int_score
+          exposure: r.answers.q2 || null, rounds: d.rounds_completed,
+          decision: d.decision_score, calculation: d.calculation_score, integrated: d.integrated_score, intMean: d.int_mean
         };
       })
     });
@@ -161,7 +193,7 @@ async function adminRoute(request, env, url, ip) {
   if (m) {
     const r = await getResponse(env.DB, m[1]);
     if (!r) return json({ error: 'Không tìm thấy.' }, 404);
-    return json({ ...r, startedAt: vnTime(r.started_at), completedAt: vnTime(r.completed_at), derived: derived(r.answers) });
+    return json({ ...r, startedAt: vnTime(r.started_at), completedAt: vnTime(r.completed_at), derived: derived(r.answers, r.rounds_done) });
   }
 
   // Dữ liệu dạng bảng để trình duyệt tạo file .xlsx / .csv (chỉ vai trò admin)
@@ -189,9 +221,11 @@ async function apiRoute(request, env, url) {
   }
   if (path === '/api/responses' && method === 'POST') {
     if (limited('start', ip, 20, 10 * 60 * 1000)) return TOO_MANY();
+    const body = await readBody(request);
+    const source = typeof body.source === 'string' && SOURCE_RE.test(body.source) ? body.source.toLowerCase() : 'direct';
     const id = crypto.randomUUID();
     const now = new Date().toISOString();
-    await env.DB.prepare("INSERT INTO responses (id, status, started_at, updated_at) VALUES (?, 'in_progress', ?, ?)").bind(id, now, now).run();
+    await env.DB.prepare("INSERT INTO responses (id, status, started_at, updated_at, source) VALUES (?, 'in_progress', ?, ?, ?)").bind(id, now, now, source).run();
     return json({ id, startedAt: now });
   }
   const m = path.match(/^\/api\/responses\/([^/]+)$/);
