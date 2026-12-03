@@ -480,11 +480,31 @@
     return idx > 0;
   }
 
+  const sfx = (name, opts) => { if (window.SFX) window.SFX.play(name, opts); };
+  // Âm thanh khi vào màn: nhân vật chạy vào (vút), rơi xuống (bịch), bong bóng thoại (póc)
+  function enterSounds() {
+    if (terminal === 'done') { sfx('tada', { at: 0.2 }); return; }
+    if (state.step === 'result' && !terminal) { sfx('tada', { at: 0.3 }); return; }
+    const cast = app.querySelectorAll('.cast-item');
+    if (cast.length) {
+      cast.forEach((it) => {
+        const d = parseFloat(it.style.getPropertyValue('--d')) || 0;
+        if (it.classList.contains('from-top')) { sfx('thud', { at: d + 0.5 }); sfx('pop', { at: d + 0.62 }); }
+        else sfx('swoosh', { at: Math.max(0, d) });
+      });
+      return;
+    }
+    const g = [...document.querySelectorAll('.guide')].find((n) => n.offsetParent !== null);
+    if (g) { sfx('swoosh'); if (g.querySelector('.bubble')) sfx('pop', { at: 0.95 }); return; }
+    if (app.querySelector('.speaker')) sfx('pop', { at: 0.15 });
+  }
+
   function render(focusTop) {
     app.innerHTML = terminal ? TERMINAL[terminal]() : STEPS[state.step].render();
     app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter');
     updateProgress();
     updateSideGuide();
+    enterSounds();
     if (focusTop !== false) window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -494,6 +514,7 @@
     const missing = req.filter((k) => !isAnswered(k));
     app.querySelectorAll('.q.has-err').forEach((n) => n.classList.remove('has-err'));
     if (!missing.length) return true;
+    sfx('error');
     missing.forEach((k) => { const n = app.querySelector(`[data-qwrap="${k}"]`); if (n) n.classList.add('has-err'); });
     if (missing.length === 1 && missing[0] === 'q8') {
       const v = A().q8 || {};
@@ -527,6 +548,7 @@
         await saveWith('complete');
         state.completed = true;
       }
+      if (state.step.startsWith('round_')) sfx('ting'); // xác nhận Round: TING!
       state.step = nextStep;
       persist();
       autosave();
@@ -549,6 +571,7 @@
     const list = steps();
     state.step = list[list.indexOf(state.step) - 1];
     persist();
+    sfx('swooshBack');
     render();
   }
 
@@ -580,7 +603,7 @@
       if (arr.includes(val)) arr = arr.filter((x) => x !== val);
       else if ((f.exclusive || []).includes(val)) arr = [val];
       else {
-        if (f.max && arr.length >= f.max) { toast(`Bạn chỉ chọn được tối đa ${f.max} phương án.`); return; }
+        if (f.max && arr.length >= f.max) { sfx('error'); toast(`Bạn chỉ chọn được tối đa ${f.max} phương án.`); return; }
         arr = arr.filter((x) => !(f.exclusive || []).includes(x)); arr.push(val);
       }
       a[key] = arr;
@@ -619,7 +642,7 @@
     const name = act.dataset.act;
     if (name === 'next') next(act);
     else if (name === 'back') back();
-    else if (name === 'share') share();
+    else if (name === 'share') { sfx('pop'); share(); }
     else if (name === 'home') { clearPersist(); state = fresh(); terminal = null; render(); window.scrollTo(0, 0); }
     else if (name === 'fanpage' && state.completed) saveWith('feedback').catch(() => {}); // vẫn mở link bình thường
   });
@@ -668,19 +691,46 @@
       danceTick++;
       const cast = [...document.querySelectorAll('.cast .char.ready')];
       if (cast.length > 1 && danceTick % 4 === 0) { // sóng: cả dàn nhảy lần lượt
-        cast.forEach((c, i) => dance(c, 'wave', i * 0.12));
+        cast.forEach((c, i) => { if (dance(c, 'wave', i * 0.12)) sfx('blip', { n: i, at: i * 0.12 }); });
         return;
       }
       const chars = visibleChars();
       chars.forEach((c) => { if (Math.random() < (chars.length > 2 ? 0.35 : 0.6)) dance(c); });
     }, 1700);
   }
+  // Bấm/chạm ở bất kỳ đâu: tiền đô bay ra từ chỗ bấm + tiếng "ka-ching"
+  const moneyLayer = document.createElement('div');
+  moneyLayer.className = 'money-fx';
+  moneyLayer.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(moneyLayer);
+  document.addEventListener('pointerdown', (e) => {
+    if (e.button > 0) return;
+    sfx('coin');
+    if (reduceMotion) return;
+    const n = 6;
+    for (let i = 0; i < n; i++) {
+      const s = document.createElement('span');
+      const bill = i % 3 === 0;
+      s.className = bill ? 'bill' : 'dollar';
+      s.textContent = bill ? '💵' : '$';
+      const ang = (-90 + (i - (n - 1) / 2) * 32 + (Math.random() - 0.5) * 18) * Math.PI / 180;
+      const dist = 46 + Math.random() * 34;
+      s.style.left = e.clientX + 'px';
+      s.style.top = e.clientY + 'px';
+      s.style.setProperty('--dx', Math.round(Math.cos(ang) * dist) + 'px');
+      s.style.setProperty('--dy', Math.round(Math.sin(ang) * dist - 10) + 'px');
+      s.style.setProperty('--rot', Math.round((Math.random() - 0.5) * 80) + 'deg');
+      s.addEventListener('animationend', () => s.remove());
+      moneyLayer.appendChild(s);
+    }
+  }, { passive: true });
   document.addEventListener('pointerdown', (e) => {
     const c = e.target.closest('.char');
     if (!c) return;
     c.classList.add('ready');
     endDance(c); void c.offsetWidth;
     dance(c, Math.random() < 0.5 ? 'boing' : null);
+    sfx('boing');
   });
   app.addEventListener('input', (e) => {
     const key = e.target.dataset.text;
@@ -692,6 +742,18 @@
     persist();
   });
   btnBackTop.addEventListener('click', back);
+  // Nút bật/tắt âm thanh
+  const btnSound = document.getElementById('btnSound');
+  function syncSoundBtn() {
+    const on = !!(window.SFX && window.SFX.enabled);
+    btnSound.setAttribute('aria-pressed', String(on));
+    btnSound.setAttribute('aria-label', on ? 'Tắt âm thanh' : 'Bật âm thanh');
+    btnSound.title = on ? 'Tắt âm thanh' : 'Bật âm thanh';
+  }
+  if (btnSound && window.SFX) {
+    syncSoundBtn();
+    btnSound.addEventListener('click', () => { window.SFX.setEnabled(!window.SFX.enabled); syncSoundBtn(); });
+  } else if (btnSound) btnSound.hidden = true;
 
   // Khôi phục bước đang làm dở
   if (!STEPS[state.step] || (state.step !== 'intro' && state.step !== 'privacy' && !state.id)) state = fresh();
