@@ -36,6 +36,8 @@
     $('#who').textContent = `${me.username} · ${me.role === 'admin' ? 'Quản trị' : 'Chỉ xem'}`;
     $('#exportBox').hidden = me.role !== 'admin';
     $('#btnSheets').hidden = !(me.role === 'admin' && me.sheets);
+    if (me.sheetsUrl) $('#lnkSheets').href = me.sheetsUrl;
+    $('#lnkSheets').hidden = !me.sheetsUrl;
     await loadSummary();
   }
   $('#loginForm').addEventListener('submit', async (e) => {

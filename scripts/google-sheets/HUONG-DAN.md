@@ -28,7 +28,13 @@ Sau khi cài, mỗi khi người tham gia **qua sàng lọc, xong một Round, n
    ```
 
    rồi dán URL khi được hỏi.
-7. Vào trang Admin → tab **Dữ liệu & Xuất file** → bấm **Đồng bộ Google Sheet** để gửi các phản hồi đã có. Từ đó trở đi dữ liệu tự chảy về.
+7. (Tuỳ chọn) Để Admin có nút **Mở Google Sheet**, lưu link Sheet (dạng `https://docs.google.com/spreadsheets/d/…/edit`):
+
+   ```
+   npx wrangler secret put SHEETS_URL
+   ```
+
+8. Vào trang Admin → tab **Dữ liệu & Xuất file** → bấm **Đồng bộ Google Sheet** để gửi các phản hồi đã có. Từ đó trở đi dữ liệu tự chảy về.
 
 ## Lưu ý
 

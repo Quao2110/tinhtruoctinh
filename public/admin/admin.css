@@ -27,6 +27,8 @@ h1, h2, h3 { margin: 0; line-height: 1.2; }
 
 .btn { border: 1.5px solid var(--ink); background: #fff; border-radius: 10px; padding: 7px 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .btn:hover { background: #F3F0EA; }
+a.btn { display: inline-block; color: var(--ink); text-decoration: none; }
+a.btn[hidden] { display: none; }
 .btn.primary { background: var(--primary); color: var(--ink); border-color: var(--ink); }
 .btn.primary:hover { filter: brightness(.95); }
 .btn:focus-visible, select:focus-visible, input:focus-visible, .tabs button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }

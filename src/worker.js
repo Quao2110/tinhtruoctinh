@@ -206,7 +206,11 @@ async function adminRoute(request, env, url, ip) {
   }
   if (method !== 'GET') return json({ error: 'Không hỗ trợ.' }, 405);
 
-  if (path === '/api/admin/me') return json({ ...user, sheets: sheetsOn(env) });
+  if (path === '/api/admin/me') {
+    // SHEETS_URL: link mở Google Sheet (chỉ trả cho admin; link chỉ mở được với tài khoản đã được chia sẻ Sheet)
+    const sheetsUrl = user.role === 'admin' && /^https:\/\/docs\.google\.com\/spreadsheets\//.test(env.SHEETS_URL || '') ? env.SHEETS_URL : null;
+    return json({ ...user, sheets: sheetsOn(env), sheetsUrl });
+  }
 
   if (path === '/api/admin/summary') {
     const [list, visits] = await Promise.all([
