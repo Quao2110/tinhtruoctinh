@@ -4,3 +4,7 @@ data/
 .dev.vars
 admin-password.txt
 .tmp-create-admin.sql
+
+# Tài liệu nguồn (brief, file thiết kế gốc)
+*.docx
+FILE THI*/
