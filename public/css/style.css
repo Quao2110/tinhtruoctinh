@@ -247,7 +247,7 @@ p { margin: 0 0 .8em; }
 .tagline {
   display: inline-block; margin: 12px 0 16px;
   font-family: var(--font-sub); font-weight: 700; font-size: 19px;
-  background: var(--yellow); padding: 4px 14px; border-radius: 12px; border: 2px solid var(--navy);
+  background: var(--yellow); padding: 6px 16px; border-radius: 12px; border: 2px solid var(--navy); line-height: 1.6;
 }
 .hero p { color: var(--navy-2); }
 .meta-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 4px 0 18px; }

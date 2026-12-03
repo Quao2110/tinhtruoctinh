@@ -5,8 +5,9 @@
  *   file thông tin của macOS). Khi có file SVN-Whimsy.ttf: chuyển sang woff2, đặt vào public/assets/fonts/SVN-Whimsy.woff2
  *   rồi bỏ chú thích dòng @font-face bên dưới. Trong lúc chờ, tiêu đề dùng Baloo 2.
  * size-adjust: phóng to riêng từng font cho cân với chữ thường (Kien-Bestoom nét nhỏ nên phóng nhiều hơn).
+ * ascent/descent-override: cân khoảng trống trên/dưới để chữ nằm giữa nút, ô, bong bóng.
  * font-weight 100 900: mỗi font chỉ có một độ đậm, khai báo vậy để trình duyệt không tự "tô đậm giả" làm nhòe nét.
  */
 /* @font-face { font-family: 'SVN-Whimsy'; src: url('../assets/fonts/SVN-Whimsy.woff2') format('woff2'); font-weight: 100 900; font-display: swap; } */
-@font-face { font-family: 'Kien-Bestoom'; src: url('../assets/fonts/Kien-Bestoom-Regular.woff2') format('woff2'); font-weight: 100 900; font-display: swap; size-adjust: 165%; }
-@font-face { font-family: 'iCel Stabile'; src: url('../assets/fonts/iCel-Stabile.woff2') format('woff2'); font-weight: 100 900; font-display: swap; size-adjust: 135%; }
+@font-face { font-family: 'Kien-Bestoom'; src: url('../assets/fonts/Kien-Bestoom-Regular.woff2') format('woff2'); font-weight: 100 900; font-display: swap; size-adjust: 165%; ascent-override: 88%; descent-override: 17%; line-gap-override: 0%; }
+@font-face { font-family: 'iCel Stabile'; src: url('../assets/fonts/iCel-Stabile.woff2') format('woff2'); font-weight: 100 900; font-display: swap; size-adjust: 135%; ascent-override: 84%; descent-override: 18%; line-gap-override: 0%; }
