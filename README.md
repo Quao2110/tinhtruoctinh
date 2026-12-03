@@ -66,7 +66,7 @@ wrangler.toml                Cấu hình Cloudflare
 
 **Hình sản phẩm:** đang là SVG trong `public/js/art.js`. Muốn dùng ảnh thật, đặt ảnh vào `public/assets/products/` và thêm `image: 'assets/products/ten-anh.webp'` vào `product` của Round tương ứng.
 
-**Font chiến dịch:** Kien-Bestoom (nhãn, số, giá) và iCiel Stabile (lời thoại nhân vật) đã gắn sẵn ở `public/assets/fonts/` (woff2, chỉ giữ chữ Latin + tiếng Việt). SVN-Whimsy (tiêu đề lớn) chưa có file font thật; khi có, chuyển sang `SVN-Whimsy.woff2`, đặt vào thư mục trên và bỏ chú thích dòng tương ứng trong `public/css/fonts.css`. Trong lúc chờ, tiêu đề dùng Baloo 2.
+**Font chiến dịch:** SVN-Whimsy (tiêu đề lớn), Kien-Bestoom (nhãn, số, giá) và iCiel Stabile (lời thoại nhân vật) đã gắn sẵn ở `public/assets/fonts/` (woff2, chỉ giữ chữ Latin + tiếng Việt).
 
 **Nguồn truy cập:** gắn `?utm_source=ten-kenh` (hoặc `?src=`) vào link chia sẻ, ví dụ `.../?utm_source=tiktok`. Nếu không có, hệ thống lấy tên miền trang giới thiệu hoặc ghi `direct`.
 
