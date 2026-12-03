@@ -36,37 +36,44 @@
       </div>
     </header>
     <nav class="tabs" id="tabs" role="tablist">
-      <button role="tab" data-tab="overview" aria-selected="true">Tổng quan</button>
-      <button role="tab" data-tab="campaign">Campaign Communication</button>
+      <button role="tab" data-tab="overview" aria-selected="true">Tổng quan &amp; KPI</button>
+      <button role="tab" data-tab="campaign">Campaign (Câu 1-13)</button>
       <button role="tab" data-tab="decision">Decision Check</button>
-      <button role="tab" data-tab="intention">Intention Check</button>
-      <button role="tab" data-tab="feedback">Website Feedback</button>
+      <button role="tab" data-tab="final">Final Round</button>
+      <button role="tab" data-tab="intention">Intention</button>
+      <button role="tab" data-tab="compare">So sánh</button>
+      <button role="tab" data-tab="website">Website</button>
       <button role="tab" data-tab="data">Dữ liệu &amp; Xuất file</button>
     </nav>
 
     <details class="filter-box" id="filterBox">
       <summary>Bộ lọc dữ liệu <span class="filter-state" id="filterState"></span></summary>
       <form class="filters" id="filters">
+        <label>Phiên bản<select name="version"><option value="">Hiện tại</option></select></label>
         <label>Từ ngày<input type="date" name="from"></label>
         <label>Đến ngày<input type="date" name="to"></label>
-        <label>Trạng thái<select name="status"><option value="">Tất cả</option><option value="completed">Hoàn thành toàn bộ</option><option value="in_progress">Chưa hoàn thành</option><option value="invalid">Không hợp lệ</option></select></label>
-        <label>Hợp lệ<select name="valid"><option value="">Tất cả</option><option value="yes">Hợp lệ</option><option value="no">Không hợp lệ</option></select></label>
-        <label>Hoàn thành module<select name="module">
+        <label>Trạng thái<select name="status"><option value="">Tất cả</option><option value="completed">Hoàn thành toàn bộ</option><option value="in_progress">Chưa hoàn thành</option><option value="invalid">Không đủ điều kiện</option></select></label>
+        <label>Trạng thái dữ liệu<select name="validity"><option value="">Tất cả</option></select></label>
+        <label>Tiếp cận chiến dịch (Câu 2)<select name="exposure"><option value="">Tất cả</option></select></label>
+        <label>Kênh tiếp cận (Câu 3)<select name="channel"><option value="">Tất cả</option></select></label>
+        <label>Nội dung (Câu 5)<select name="content"><option value="">Tất cả</option></select></label>
+        <label>Tiến độ Decision Check<select name="module">
           <option value="">Tất cả</option>
-          <option value="campaign_done">Đã xong Campaign Evaluation</option>
-          <option value="campaign_todo">Chưa xong Campaign Evaluation</option>
-          <option value="dc_done">Đã xong 4 Round chính</option>
-          <option value="dc_todo">Chưa xong 4 Round chính</option>
-          <option value="final_done">Đã xong cả 5 Round</option>
+          <option value="dc_started">Đã bắt đầu Round 1</option>
+          <option value="dc_not_started">Chưa bắt đầu Round 1</option>
+          <option value="core_done">Đã xong DC1-DC4</option>
+          <option value="core_todo">Bắt đầu nhưng chưa xong DC1-DC4</option>
+          <option value="full_dc_done">Đã xong Full Decision Check</option>
           <option value="int_done">Đã xong Intention Check</option>
           <option value="int_todo">Chưa xong Intention Check</option>
+          <option value="campaign_done">Đã xong Campaign Evaluation</option>
         </select></label>
-        <label>Tiếp cận chiến dịch<select name="exposure"><option value="">Tất cả</option></select></label>
-        <label>Decision Score<select name="dc"><option value="">Tất cả</option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+        <label>Decision Check Score<select name="dc"><option value="">Tất cả</option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+        <label>Final Round (DC5.1)<select name="final"><option value="">Tất cả</option><option value="full">Chọn đủ 4 yếu tố</option><option value="partial">Chưa chọn đủ</option></select></label>
         <label>Intention Mean từ<input type="number" name="int_min" min="1" max="7" step="0.01" placeholder="1"></label>
         <label>Intention Mean đến<input type="number" name="int_max" min="1" max="7" step="0.01" placeholder="7"></label>
         <label>Response ID<input name="q" placeholder="Tìm theo ID"></label>
-        <div class="filter-actions"><button class="btn" type="reset">Xóa lọc</button><span class="muted small">Bộ lọc áp dụng cho mọi tab (trừ số lượt truy cập).</span></div>
+        <div class="filter-actions"><button class="btn" type="reset">Xóa lọc</button><span class="muted small">Bộ lọc áp dụng cho mọi tab và file xuất (trừ số lượt truy cập). Mặc định chỉ tính phiên bản khảo sát hiện tại; luôn loại dữ liệu Không hợp lệ / Thử nghiệm khỏi số liệu.</span></div>
       </form>
     </details>
 
@@ -74,8 +81,10 @@
       <section data-panel="overview"></section>
       <section data-panel="campaign" hidden></section>
       <section data-panel="decision" hidden></section>
+      <section data-panel="final" hidden></section>
       <section data-panel="intention" hidden></section>
-      <section data-panel="feedback" hidden></section>
+      <section data-panel="compare" hidden></section>
+      <section data-panel="website" hidden></section>
       <section data-panel="data" hidden>
         <div class="panel">
           <div class="data-head">
@@ -89,7 +98,7 @@
           </div>
           <div class="table-wrap">
             <table class="table">
-              <thead><tr><th>Response ID</th><th>Trạng thái</th><th>Bắt đầu</th><th>Hoàn thành</th><th>Nguồn</th><th>Tiếp cận</th><th class="num">Round</th><th class="num">Decision</th><th class="num">Calc</th><th class="num">Integrated</th><th class="num">INT</th><th></th></tr></thead>
+              <thead><tr><th>Response ID</th><th>Trạng thái</th><th>Dữ liệu</th><th>Bắt đầu</th><th>Hoàn thành</th><th>Nguồn</th><th>Tiếp cận</th><th class="num">Round</th><th class="num">DC Score</th><th class="num">Yếu tố DC5.1</th><th class="num">INT_Mean</th><th></th></tr></thead>
               <tbody id="rows"></tbody>
             </table>
           </div>

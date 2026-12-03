@@ -507,3 +507,15 @@ textarea.text-input:focus { outline: none; border-color: var(--navy); box-shadow
 }
 
 [hidden] { display: none !important; }
+
+/* ---- v2: bảng nhiều cột, ghi chú, màn kết quả ---- */
+.it-scroll { overflow-x: auto; }
+.info-table.cols-3 th, .info-table.cols-3 td { white-space: normal; }
+.info-table.cols-3 th:not(:first-child), .info-table.cols-3 td:not(:first-child) { text-align: center; }
+.it-note { font-size: 13px; font-style: italic; color: var(--muted); margin: -6px 0 14px; }
+.fb-title { font-weight: 800; margin: 4px 0 6px; }
+.calc .f-exp { margin-top: 6px; font-size: 14px; }
+.final-msg.ok { font-weight: 700; color: var(--mint-ink); }
+.muted-line { color: var(--muted); font-size: 14px; }
+.chosen.more li { border-style: dashed; background: var(--yellow-soft); }
+.chosen li.key { background: var(--mint-soft); }

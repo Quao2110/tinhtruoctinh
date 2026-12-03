@@ -5,7 +5,7 @@
   const F = S.fields;
   const T = S.texts;
   const ART = window.ART;
-  const LS_KEY = 'ttkt_state_v2';
+  const LS_KEY = 'ttkt_state_v3';
   const LETTERS = 'ABCDEFGH';
 
   const app = document.getElementById('app');
@@ -17,7 +17,7 @@
 
   /* ---------------- Trạng thái (lưu trên máy để không mất dữ liệu khi tải lại) ---------------- */
   let state = load() || fresh();
-  function fresh() { return { id: null, step: 'intro', answers: {}, completed: false, locked: [], order: {} }; }
+  function fresh() { return { id: null, step: 'intro', answers: {}, completed: false, locked: [] }; }
   function load() {
     try { const s = JSON.parse(localStorage.getItem(LS_KEY)); return s && s.answers ? Object.assign(fresh(), s) : null; } catch (_) { return null; }
   }
@@ -92,29 +92,13 @@
     if (f.type === 'grid') return !!v && f.items.every((_, i) => v[i + 1] !== undefined);
     return v !== undefined && v !== null && v !== '';
   }
-  const ptsOf = (v) => (F.dc5c.options.find((o) => o.v === v) || {}).pts || 0;
+  // Điểm Decision Check (DC1-DC4) và lựa chọn yếu tố trọng tâm ở DC5.1, chỉ dùng để hiển thị kết quả
   function scores() {
     const a = A();
     const decision = S.MAIN_ROUNDS.reduce((s, r) => s + (a[r.questions[0]] === F[r.questions[0]].best ? 1 : 0), 0);
-    const calc = ['dc2b', 'dc3b', 'dc4b'].reduce((s, k) => s + (a[k] === F[k].best ? 1 : 0), 0);
-    const integrated = (a.dc5c || []).reduce((s, v) => s + ptsOf(v), 0);
-    return { decision, calc, integrated };
-  }
-
-  // Thứ tự phương án được đảo ngẫu nhiên một lần cho mỗi người (giữ "Tôi không chắc" ở cuối)
-  function orderedOptions(key) {
-    const f = F[key];
-    if (!f.shuffle) return f.options;
-    let ord = state.order[key];
-    const codes = f.options.map((o) => String(o.v));
-    if (!Array.isArray(ord) || ord.length !== codes.length || !codes.every((c) => ord.includes(c))) {
-      const move = f.options.filter((o) => !o.fixed).map((o) => String(o.v));
-      for (let i = move.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [move[i], move[j]] = [move[j], move[i]]; }
-      ord = move.concat(f.options.filter((o) => o.fixed).map((o) => String(o.v)));
-      state.order[key] = ord;
-      persist();
-    }
-    return ord.map((c) => f.options.find((o) => String(o.v) === c));
+    const sel = a.dc51 || [];
+    const core = F.dc51.options.filter((o) => o.factor);
+    return { decision, chosen: core.filter((o) => sel.includes(o.v)), missing: core.filter((o) => !sel.includes(o.v)) };
   }
 
   /* ---------------- Danh sách bước (có phân nhánh) ---------------- */
@@ -139,7 +123,7 @@
     // Câu 4 / Câu 6 chỉ hiện các phương án đã chọn ở Câu 3 / Câu 5
     if (key === 'q4' && a.q3 && a.q3.length) return F.q4.options.filter((o) => a.q3.includes(o.v) || o.v === 'dontremember');
     if (key === 'q6' && a.q5 && a.q5.length) return F.q6.options.filter((o) => a.q5.includes(o.v) || o.v === 'dontremember' || o.v === 'none');
-    return orderedOptions(key);
+    return F[key].options;
   }
   function qChoice(key, num, opt) {
     const o = opt || {};
@@ -153,7 +137,8 @@
         + (o.letters ? `<span class="opt-letter">${esc(letter)}</span>` : '<span class="opt-mark"></span>')
         + `<span class="opt-label">${esc(op.l)}</span></button>`;
     }).join('');
-    const counter = f.max ? `<div class="sel-count" data-selcount="${key}">Đã chọn <b>${(v || []).length}</b>/${f.max} phương án</div>` : '';
+    const counter = !multi ? '' : f.max ? `<div class="sel-count" data-selcount="${key}">Đã chọn <b>${(v || []).length}</b>/${f.max} phương án</div>`
+      : o.counter ? `<div class="sel-count" data-selcount="${key}">Đã chọn <b>${(v || []).length}</b> phương án</div>` : '';
     return `<fieldset class="q" data-qwrap="${key}">${o.noTitle ? '' : title(key, num)}`
       + `<div class="opts ${o.cols ? 'cols-2' : ''}" role="${multi ? 'group' : 'radiogroup'}">${items}</div>${counter}`
       + `<p class="q-err">${multi ? 'Vui lòng chọn ít nhất một phương án.' : 'Vui lòng chọn một phương án.'}</p></fieldset>`;
@@ -216,14 +201,10 @@
       </div></div>`;
   }
   function infoTable(t) {
-    return `<div class="info-table">${t.title ? `<div class="it-title">${esc(t.title)}</div>` : ''}
-      <table><thead><tr>${t.head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead>
-      <tbody>${t.rows.map((r) => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table></div>`;
-  }
-  function schedule(sc) {
-    return `<div class="info-table"><div class="it-title">${esc(sc.title)}</div>
-      <div class="sched">${sc.items.map((it) => `<div class="sched-item"><span class="si-label">${esc(it.label)}</span><span class="si-day">${esc(it.day)}</span><span class="si-sub">Ngày đến hạn</span><b>${esc(it.amount)}</b></div>`).join('')}</div>
-      <div class="sched-notes">${sc.notes.map((n) => `<div><span>${esc(n[0])}</span><b>${esc(n[1])}</b></div>`).join('')}</div></div>`;
+    const wide = t.head.length > 2;
+    return `<div class="info-table ${wide ? 'cols-' + t.head.length : ''}">${t.title ? `<div class="it-title">${esc(t.title)}</div>` : ''}
+      <div class="it-scroll"><table><thead><tr>${t.head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead>
+      <tbody>${t.rows.map((row) => `<tr>${row.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
   }
 
   /* ---------------- Định nghĩa từng màn hình ---------------- */
@@ -302,7 +283,8 @@
         <p class="lead">${esc(T.dcIntro)}</p>
         <ol class="step-list">${S.ROUNDS.map((r) => `<li><b>${r.final ? 'FINAL' : 'ROUND ' + r.num}</b>${esc(r.title)}</li>`).join('')}</ol>
         <ul class="rules">${T.dcRules.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
-        ${nav({ next: 'BẮT ĐẦU TRẢI NGHIỆM' })}`
+        ${nav({ next: 'BẮT ĐẦU TRẢI NGHIỆM' })}`,
+      async onNext() { await saveWith('dc_start'); return true; } // mốc bắt đầu Round 1 (KPI Decision Check Participants)
     },
     intention: {
       required: S.INT_ITEMS.map((i) => i.key),
@@ -345,16 +327,16 @@
       render: () => {
         const qs = r.questions.map((key, qi) => {
           const f = F[key];
-          const num = key.toUpperCase().replace('DC', 'DC') + '.';
+          const num = (f.code || key.toUpperCase()) + '.';
           if (f.type === 'text') return qText(key, num, 'Chia sẻ ngắn lý do của bạn...');
-          return qChoice(key, num, { letters: f.type === 'single' ? 'position' : false }) + (qi < r.questions.length - 1 ? '<hr class="q-sep">' : '');
+          return qChoice(key, num, { letters: f.type === 'single' ? true : false, counter: f.type === 'multi' }) + (qi < r.questions.length - 1 ? '<hr class="q-sep">' : '');
         }).join('');
         return `<div class="round-head"><span class="round-no">${r.final ? 'FINAL ROUND' : 'ROUND <b>' + r.num + '</b>'}<small>${r.num}/${S.ROUNDS.length}</small></span>
             <span class="dots" aria-hidden="true">${S.ROUNDS.map((_, i) => `<i class="${i < idx ? 'done' : i === idx ? 'on' : ''}"></i>`).join('')}</span></div>
           <h2 class="round-title">${esc(r.title)}</h2>
           <div class="scene">${speech(r.character, r.say)}${productCard(r.product)}</div>
-          ${r.table ? infoTable(r.table) : ''}${r.schedule ? schedule(r.schedule) : ''}
           <div class="context"><span class="ctx-label">Bối cảnh</span>${r.context.map((p) => `<p>${esc(p)}</p>`).join('')}</div>
+          ${(r.tables || []).map(infoTable).join('')}${r.note ? `<p class="it-note">${esc(r.note)}</p>` : ''}
           ${qs}
           ${nav({ next: r.final ? 'XÁC NHẬN LỰA CHỌN' : 'XÁC NHẬN & SANG ROUND TIẾP' })}`;
       },
@@ -371,46 +353,40 @@
   function renderResult() {
     const a = A();
     const sc = scores();
-    const res = S.RESULTS[sc.decision];
-    const calcRows = S.MAIN_ROUNDS.filter((r) => r.formula).map((r) => {
-      const key = r.questions[1];
-      const f = F[key];
-      const pick = f.options.find((o) => o.v === a[key]);
-      const right = f.options.find((o) => o.v === f.best);
-      const ok = a[key] === f.best;
-      return `<div class="calc ${ok ? 'ok' : 'miss'}"><div class="calc-head"><span class="calc-tag">Round ${r.num} · ${key.toUpperCase()}</span><span class="calc-mark">${ok ? '✓ Chính xác' : '✗ Chưa chính xác'}</span></div>
-        <div class="calc-row"><span>Bạn chọn</span><b>${esc(pick ? pick.l : '–')}</b></div>
-        <div class="calc-row"><span>Đáp án</span><b>${esc(right.l)}</b></div>
-        <div class="formula">${esc(r.formula)}</div></div>`;
-    }).join('');
-    const finalRound = S.ROUNDS.find((r) => r.final);
-    const chosen = (a.dc5c || []).map((v) => F.dc5c.options.find((o) => o.v === v)).filter(Boolean);
     const fanpage = S.LINKS && S.LINKS.fanpage;
     const wfLabels = F.wf1.options.map((o) => o.l);
+    const factorName = (o) => (S.MAIN_ROUNDS.find((r) => r.factor === o.factor) || {}).factorName || o.l;
+    const finalRound = S.ROUNDS.find((r) => r.final);
+    const finalMsg = !sc.missing.length
+      ? `<p class="final-msg ok">✓ ${esc(T.finalFull)}</p>`
+      : `${sc.chosen.length ? `<p>${esc(T.finalChosen)}:</p><ul class="chosen">${sc.chosen.map((o) => `<li class="key">${esc(factorName(o))}</li>`).join('')}</ul>` : ''}
+         <p>${esc(T.finalMore)}:</p><ul class="chosen more">${sc.missing.map((o) => `<li>${esc(factorName(o))}</li>`).join('')}</ul>`;
+    const feedback = S.MAIN_ROUNDS.map((r) => {
+      const key = r.questions[0];
+      const ok = a[key] === F[key].best;
+      return `<div class="calc ${ok ? 'ok' : 'miss'}">
+        <div class="calc-head"><span class="calc-tag">Round ${r.num} · ${esc(r.title)}</span><span class="calc-mark">${ok ? '✓ ' + esc(T.statusOk) : '! ' + esc(T.statusMore)}</span></div>
+        <p class="fb-title">${esc(r.feedbackTitle)}</p>
+        ${(r.formula || []).map((x) => `<div class="formula">${esc(x)}</div>`).join('')}
+        ${(r.feedback || []).map((x) => `<p class="f-exp">${esc(x)}</p>`).join('')}</div>`;
+    }).join('');
     return `${section('Màn hình 05 · Kết quả')}
       <h2 class="screen-title center">${esc(T.resultTitle)}</h2>
       <div class="score-wrap">
-        ${speech(sc.decision >= 3 ? 'chi-ba' : 'em-ut', sc.decision >= 3 ? 'Tính kỹ ghê!' : 'Tính lại chút nha!', 'center')}
+        ${speech(sc.decision >= 3 ? 'chi-ba' : 'em-ut', sc.decision >= 3 ? 'Tính kỹ ghê!' : 'Tính thêm chút nha!', 'center')}
         <div class="score-big"><span>${sc.decision}</span><small>/4</small></div>
-        <p class="score-line">Bạn đã ưu tiên <b>${sc.decision}/4</b> yếu tố trong các tình huống vừa rồi.</p>
-        <h3 class="result-title">${esc(res.title)}</h3>
-        <p class="lead">${esc(res.comment)}</p>
+        <p class="score-line">Bạn đã trả lời đúng <b>${sc.decision}</b> trong 4 câu hỏi kiểm tra mức độ hiểu.</p>
       </div>
       <div class="factors">${S.MAIN_ROUNDS.map((r) => {
         const ok = a[r.questions[0]] === F[r.questions[0]].best;
         return `<div class="factor ${ok ? 'ok' : 'more'}">
           <div class="f-top"><h4>${esc(r.factorName)}</h4><span class="f-status">${ok ? '✓ ' + esc(T.statusOk) : '! ' + esc(T.statusMore)}</span></div>
-          <p class="f-q">${esc(r.cardQuestion)}</p>
-          <p class="f-exp">${esc(r.feedback)}</p></div>`;
+          <p class="f-q">${esc(r.cardQuestion)}</p></div>`;
       }).join('')}</div>
-      <h3 class="block-title">Kết quả tính toán <small>${sc.calc}/3 câu chính xác</small></h3>
-      <div class="calcs">${calcRows}</div>
       <h3 class="block-title">Final Round · ${esc(finalRound.title)}</h3>
-      <div class="final-box">
-        <p>Bạn đã chọn <b>${chosen.length}</b> yếu tố ảnh hưởng nhiều nhất đến quyết định:</p>
-        <ul class="chosen">${chosen.map((o) => `<li class="${o.pts ? 'key' : ''}">${esc(o.l.replace(/\.$/, ''))}</li>`).join('')}</ul>
-        <p class="f-exp">${esc(finalRound.feedback)}</p>
-      </div>
+      <div class="final-box"><p class="muted-line">${esc(T.finalLabel)}:</p>${finalMsg}</div>
+      <h3 class="block-title">Nhìn lại từng Round</h3>
+      <div class="calcs">${feedback}</div>
       <div class="closing"><div class="closing-title">${esc(T.closingTitle)}</div><p>${esc(T.closing)}</p><div class="slogan">${esc(T.slogan)}</div></div>
       <p class="small-note">${esc(T.scoreNote)}</p>
       <div class="wf">
@@ -437,7 +413,7 @@
         <p class="lead">${esc(T.done)}</p>
         <div class="slogan">${esc(T.slogan)}</div>
         <div class="end-actions">
-          ${S.LINKS && S.LINKS.fanpage ? `<a class="btn btn-ghost" href="${esc(S.LINKS.fanpage)}" target="_blank" rel="noopener">VỀ FANPAGE CHIẾN DỊCH</a>` : ''}
+          ${S.LINKS && S.LINKS.fanpage ? `<a class="btn btn-ghost" href="${esc(S.LINKS.fanpage)}" target="_blank" rel="noopener" data-act="fanpage">VỀ FANPAGE CHIẾN DỊCH</a>` : ''}
           <button type="button" class="btn btn-ghost" data-act="share">CHIA SẺ WEBSITE</button>
         </div>
         <button type="button" class="btn btn-primary btn-block btn-home" data-act="home">↩ VỀ TRANG ĐẦU</button></div>`
@@ -447,6 +423,7 @@
   let terminal = null;
   function goTerminal(name) {
     terminal = name;
+    if (state.id) lastId = state.id; // để vẫn ghi nhận được lượt bấm Chia sẻ / Fanpage ở màn cảm ơn
     clearPersist();
     state = fresh();
     render();
@@ -575,6 +552,13 @@
     render();
   }
 
+  // Ghi nhận lượt bấm Chia sẻ / Về Fanpage (lưu lần bấm đầu tiên)
+  let lastId = null;
+  function track(what) {
+    const id = state.id || lastId;
+    if (!id) return;
+    fetch(`/api/responses/${id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'click', what }), keepalive: true }).catch(() => {});
+  }
   async function share() {
     const url = location.origin + '/';
     try {
@@ -642,9 +626,9 @@
     const name = act.dataset.act;
     if (name === 'next') next(act);
     else if (name === 'back') back();
-    else if (name === 'share') { sfx('pop'); share(); }
-    else if (name === 'home') { clearPersist(); state = fresh(); terminal = null; render(); window.scrollTo(0, 0); }
-    else if (name === 'fanpage' && state.completed) saveWith('feedback').catch(() => {}); // vẫn mở link bình thường
+    else if (name === 'share') { sfx('pop'); track('share'); share(); }
+    else if (name === 'home') { clearPersist(); state = fresh(); terminal = null; lastId = null; render(); window.scrollTo(0, 0); }
+    else if (name === 'fanpage') track('fanpage'); // vẫn mở link bình thường
   });
   // Chạm vào nhân vật: nhảy lên một cái
   /* ---------------- Nhân vật nhảy múa ----------------

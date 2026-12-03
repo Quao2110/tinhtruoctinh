@@ -42,243 +42,268 @@
   ];
 
   const scale = (labels) => labels.map((l, i) => ({ v: i + 1, l }));
-  const UNSURE = { v: 'E', l: 'Tôi không chắc.', fixed: true }; // luôn ở cuối, không đảo
+  const UNSURE = { v: 'E', l: 'Tôi không chắc chắn.', fixed: true };
 
-  /* ================= DECISION CHECK: 4 Round chính + Final Round =================
+  /* ================= DECISION CHECK: Round 1-4 + Final Round =================
    * - factor / factorName: yếu tố đánh giá nội bộ (KHÔNG hiển thị trước khi trả lời).
-   * - best: mã phương án được 1 điểm (chấm theo mã, không theo vị trí sau khi đảo).
-   * - feedback: lời giải thích chỉ hiển thị ở màn hình Kết quả.
+   * - best: mã phương án đúng (1 điểm), các phương án khác 0 điểm.
+   * - tables: bảng thông tin hiển thị trong tình huống; context: tình huống; note: giả định.
+   * - feedbackTitle / feedback / formula: phần giải thích chỉ hiển thị ở màn hình Kết quả.
    * - character / say: nhân vật và lời thoại minh họa (có thể đổi).
    */
   const ROUNDS = [
     {
       key: 'r1', num: 1, title: 'DEAL HỜI TRONG 15 PHÚT',
-      factor: 'need', factorName: 'Nhu cầu thực tế', exportName: 'Actual_Need',
+      factor: 'need', factorName: 'Nhu cầu thực tế', exportName: 'Actual_Need', measure: 'Understanding of Actual Need',
       cardQuestion: 'Mình có thực sự cần?',
       character: 'em-trai', say: 'Đẹp quá, lại còn đang sale nữa!',
       product: {
-        art: 'headphones', name: 'Tai nghe Bluetooth chống ồn',
+        art: 'headphones', name: 'Tai nghe Bluetooth',
         price: '840.000đ', oldPrice: '1.200.000đ',
-        flash: 'Flash Sale −30% · Còn 15 phút',
-        installment: '280.000đ × 3 kỳ',
-        meta: 'Đánh giá 4.9/5 · Đã bán 2.300 sản phẩm'
+        flash: 'Flash Sale trong 15 phút',
+        installment: '280.000đ/kỳ × 3 kỳ',
+        meta: 'Đánh giá 4,9/5 · Chống ồn chủ động'
       },
+      tables: [{
+        title: 'Thông tin sản phẩm',
+        head: ['Thông tin', 'Chi tiết'],
+        rows: [
+          ['Sản phẩm', 'Tai nghe Bluetooth'],
+          ['Giá ban đầu', '1.200.000đ'],
+          ['Giá ưu đãi', '840.000đ'],
+          ['Mua trước trả sau (BNPL)', '280.000đ/kỳ × 3 kỳ'],
+          ['Phí và lãi suất', '0đ'],
+          ['Tính năng nổi bật', 'Chống ồn chủ động'],
+          ['Đánh giá sản phẩm', '4,9/5'],
+          ['Ưu đãi', 'Flash Sale trong 15 phút']
+        ]
+      }],
       context: [
-        'Bạn nhìn thấy một mẫu tai nghe Bluetooth đang được giảm giá. Sản phẩm có thiết kế đẹp, tính năng chống ồn và đang được nhiều người giới thiệu trên TikTok.',
-        'Chiếc tai nghe hiện tại của bạn vẫn hoạt động tốt và đáp ứng nhu cầu sử dụng hằng ngày.',
-        'Nếu sử dụng Mua trước trả sau (BNPL), bạn chỉ cần thanh toán 280.000đ mỗi kỳ trong 3 kỳ, không phát sinh phí.'
+        'Bạn đang sử dụng một chiếc tai nghe đã mua hơn một năm và vẫn hoạt động tốt. Tuy nhiên, khi học tập tại những nơi đông người, bạn thường gặp khó khăn trong việc tập trung vì tiếng ồn xung quanh.',
+        'Trong lúc lướt ứng dụng mua sắm, bạn nhìn thấy một chiếc tai nghe mới có tính năng chống ồn chủ động, đang được giảm giá và hỗ trợ Mua trước trả sau (BNPL).'
       ],
       questions: ['dc1'],
-      feedback: 'Một món đồ đang giảm giá chưa chắc là món đồ bạn thực sự cần. Hãy xem xét giá trị mà sản phẩm mang lại đối với nhu cầu hiện tại của mình.'
+      feedbackTitle: 'Sản phẩm tốt chưa chắc đã là sản phẩm bạn cần.',
+      feedback: ['Một sản phẩm có nhiều tính năng, được đánh giá cao hoặc đang giảm giá có thể rất hấp dẫn. Tuy nhiên, giá trị thực tế của sản phẩm còn phụ thuộc vào việc nó có đáp ứng nhu cầu sử dụng của bạn hay không.']
     },
     {
-      key: 'r2', num: 2, title: 'ƯU ĐÃI DÀNH RIÊNG CHO BẠN',
-      factor: 'total_cost', factorName: 'Tổng chi phí', exportName: 'Total_Payment_Cost',
+      key: 'r2', num: 2, title: 'ƯU ĐÃI NÀO CÓ LỢI HƠN?',
+      factor: 'total_cost', factorName: 'Tổng chi phí', exportName: 'Total_Payment_Cost', measure: 'Understanding of Total Payment Cost',
       cardQuestion: 'Cuối cùng mình phải trả bao nhiêu?',
       character: 'em-ut', say: 'Có voucher 100K nè, vậy là hời rồi ha?',
       product: {
         art: 'sneaker', name: 'Giày sneaker', price: '1.200.000đ',
-        tags: ['Lãi suất 0%', 'Voucher giảm 100.000đ khi sử dụng Mua trước trả sau (BNPL)']
+        tags: ['BNPL: voucher 100.000đ · lãi suất 0%']
       },
-      table: {
-        head: ['Thông tin thanh toán', 'Giá trị'],
+      tables: [{
+        title: 'So sánh hai phương thức thanh toán',
+        head: ['Thông tin', 'Thanh toán ngay', 'Mua trước trả sau (BNPL)'],
         rows: [
-          ['Giá thanh toán trực tiếp', '1.200.000đ'],
-          ['Voucher khi sử dụng Mua trước trả sau (BNPL)', '100.000đ'],
-          ['Số kỳ thanh toán', '4 kỳ'],
-          ['Tiền hàng mỗi kỳ', '275.000đ'],
-          ['Phí dịch vụ', '30.000đ/kỳ'],
-          ['Lãi suất', '0%']
+          ['Sản phẩm', 'Giày sneaker', 'Giày sneaker'],
+          ['Giá bán', '1.200.000đ', '1.200.000đ'],
+          ['Voucher', 'Không', '100.000đ'],
+          ['Lãi suất', 'Không', '0%'],
+          ['Phí dịch vụ', 'Không', '30.000đ/kỳ'],
+          ['Số kỳ thanh toán', '1', '4'],
+          ['Phí vận chuyển', 'Miễn phí', 'Miễn phí']
         ]
-      },
-      context: ['Bạn đang có nhu cầu mua một đôi giày sneaker và cân nhắc giữa thanh toán toàn bộ ngay hoặc sử dụng Mua trước trả sau (BNPL) để nhận ưu đãi.'],
-      questions: ['dc2', 'dc2b'],
-      formula: '1.200.000 − 100.000 + (30.000 × 4) = 1.220.000đ',
-      feedback: 'Lãi suất 0% không đồng nghĩa với việc không phát sinh chi phí. Hãy kiểm tra tổng số tiền phải trả thay vì chỉ nhìn vào voucher hoặc khoản thanh toán từng kỳ.'
+      }],
+      context: [
+        'Bạn đang muốn mua một đôi giày sneaker. Khi đến bước thanh toán, ứng dụng cung cấp hai phương thức thanh toán khác nhau.',
+        'Nếu sử dụng Mua trước trả sau (BNPL), bạn sẽ nhận được voucher giảm giá 100.000đ và hưởng lãi suất 0%.'
+      ],
+      questions: ['dc2'],
+      feedbackTitle: '0% lãi suất không nhất thiết đồng nghĩa với 0đ chi phí phát sinh.',
+      formula: ['Thanh toán ngay: 1.200.000đ', 'Mua trước trả sau (BNPL): 1.200.000 − 100.000 + (30.000 × 4) = 1.220.000đ'],
+      feedback: [
+        'Mặc dù có voucher giảm giá và lãi suất 0%, tổng chi phí của phương thức Mua trước trả sau (BNPL) vẫn cao hơn 20.000đ.',
+        'Điều quan trọng là xem xét toàn bộ số tiền phải trả, thay vì chỉ chú ý đến ưu đãi hoặc số tiền thanh toán mỗi kỳ.'
+      ]
     },
     {
       key: 'r3', num: 3, title: 'MÓN ĐỒ TRONG WISHLIST',
-      factor: 'affordability', factorName: 'Khả năng chi trả', exportName: 'Affordability',
+      factor: 'affordability', factorName: 'Khả năng chi trả', exportName: 'Affordability', measure: 'Understanding of Affordability',
       cardQuestion: 'Ngân sách của mình có đủ?',
       character: 'chi-ba-can', say: 'Hạn mức còn tận 4 triệu lận!',
       product: {
         art: 'speaker', name: 'Loa Bluetooth', price: '1.800.000đ',
         installment: '600.000đ/tháng × 3 tháng',
-        tags: ['Hạn mức còn khả dụng: 4.000.000đ', 'Lãi suất 0% · Không phí dịch vụ']
+        tags: ['Hạn mức còn khả dụng: 4.000.000đ']
       },
-      table: {
-        title: 'Thông tin tài chính cá nhân',
+      tables: [{
+        title: 'Thông tin sản phẩm',
+        head: ['Thông tin', 'Chi tiết'],
+        rows: [
+          ['Sản phẩm', 'Loa Bluetooth'],
+          ['Giá bán', '1.800.000đ'],
+          ['Mua trước trả sau (BNPL)', '600.000đ/tháng × 3 tháng'],
+          ['Phí và lãi suất', '0đ'],
+          ['Hạn mức còn khả dụng', '4.000.000đ']
+        ]
+      }, {
+        title: 'Thông tin tài chính',
         head: ['Khoản mục', 'Số tiền'],
         rows: [
           ['Thu nhập cố định mỗi tháng', '5.000.000đ'],
           ['Chi phí sinh hoạt mỗi tháng', '3.500.000đ'],
           ['Khoản trả góp hiện có mỗi tháng', '700.000đ'],
-          ['Thu nhập làm thêm dự kiến tháng tới', '1.000.000đ'],
-          ['Hạn mức Mua trước trả sau còn lại', '4.000.000đ']
+          ['Thu nhập làm thêm dự kiến tháng sau', '1.000.000đ, chưa chắc chắn']
         ]
-      },
+      }],
+      note: 'Giả định thu nhập cố định, chi phí sinh hoạt và khoản trả góp hiện có không thay đổi trong ba tháng tiếp theo.',
       context: [
-        'Bạn đang cân nhắc mua một chiếc loa Bluetooth bằng hình thức Mua trước trả sau (BNPL).',
-        'Khoản trả góp hiện tại của bạn còn kéo dài ít nhất 3 tháng. Khoản thu nhập làm thêm dự kiến 1.000.000đ chưa được xác nhận.'
+        'Bạn đã muốn mua chiếc loa Bluetooth này từ lâu. Khi kiểm tra ứng dụng mua sắm, bạn nhận thấy hạn mức Mua trước trả sau (BNPL) còn đủ để thực hiện giao dịch.',
+        'Thay vì thanh toán toàn bộ giá trị sản phẩm ngay lập tức, bạn có thể chia khoản thanh toán thành ba tháng.'
       ],
-      questions: ['dc3', 'dc3b'],
-      formula: '5.000.000 − 3.500.000 − 700.000 − 600.000 = 200.000đ',
-      feedback: 'Hạn mức Mua trước trả sau (BNPL) không đồng nghĩa với khả năng chi trả thực tế. Hãy cân nhắc ngân sách trong suốt thời gian thanh toán.'
+      questions: ['dc3'],
+      feedbackTitle: 'Hạn mức đủ không có nghĩa là ngân sách đủ.',
+      formula: ['Ngân sách còn lại: 5.000.000 − 3.500.000 − 700.000 = 800.000đ/tháng', 'Nếu mua thêm chiếc loa: 800.000 − 600.000 = 200.000đ/tháng'],
+      feedback: ['Để đánh giá khả năng chi trả, bạn cần xem xét thu nhập đáng tin cậy, chi phí sinh hoạt, các khoản thanh toán hiện có và khả năng duy trì khoản thanh toán mới trong suốt thời gian cam kết.']
     },
     {
       key: 'r4', num: 4, title: 'ĐƠN HÀNG MỚI CỦA BẠN',
-      factor: 'repayment', factorName: 'Nghĩa vụ thanh toán', exportName: 'Payment_Obligations',
+      factor: 'repayment', factorName: 'Nghĩa vụ thanh toán', exportName: 'Payment_Obligations', measure: 'Understanding of Payment Obligations',
       cardQuestion: 'Mình cần trả khi nào?',
       character: 'chi-ca-lich', say: 'Bật thanh toán tự động rồi, khỏi lo!',
       product: {
-        art: 'backpack', name: 'Balo thời trang', price: '900.000đ',
-        installment: '300.000đ × 3 kỳ', tags: ['Hỗ trợ thanh toán tự động']
+        art: 'backpack', name: 'Balo', price: '900.000đ',
+        installment: '300.000đ/kỳ × 3 kỳ', tags: ['Hỗ trợ thanh toán tự động']
       },
-      schedule: {
-        title: 'Lịch thanh toán',
-        items: [
-          { label: 'Kỳ 1', day: '05', amount: '300.000đ' },
-          { label: 'Kỳ 2', day: '05', amount: '300.000đ' },
-          { label: 'Kỳ 3', day: '05', amount: '300.000đ' }
-        ],
-        notes: [['Ngày nhận lương', 'Ngày 10'], ['Phí trả chậm mỗi kỳ', '50.000đ']]
-      },
+      tables: [{
+        title: 'Thông tin sản phẩm',
+        head: ['Thông tin', 'Chi tiết'],
+        rows: [
+          ['Sản phẩm', 'Balo'],
+          ['Giá bán', '900.000đ'],
+          ['Mua trước trả sau (BNPL)', '300.000đ/kỳ × 3 kỳ'],
+          ['Lãi suất', '0%'],
+          ['Ngày đến hạn', 'Ngày 05 hằng tháng'],
+          ['Ngày nhận lương', 'Ngày 10 hằng tháng'],
+          ['Phí trả chậm giả định', '50.000đ/kỳ nếu thanh toán sau ngày đến hạn'],
+          ['Thanh toán tự động', 'Thực hiện khi tài khoản đủ số dư']
+        ]
+      }],
       context: [
-        'Bạn đang cân nhắc mua một chiếc balo bằng hình thức Mua trước trả sau (BNPL). Ngày đến hạn thanh toán là ngày 05 hằng tháng, trong khi bạn thường nhận lương vào ngày 10.',
-        'Dịch vụ hỗ trợ thanh toán tự động. Theo điều khoản giả định, mỗi kỳ thanh toán trễ hạn sẽ phát sinh 50.000đ phí trả chậm.'
+        'Bạn đang cân nhắc mua một chiếc balo bằng Mua trước trả sau (BNPL).',
+        'Ứng dụng cho phép chia khoản thanh toán thành ba kỳ và hỗ trợ tính năng thanh toán tự động. Bạn thường nhận lương vào ngày 10 hằng tháng, trong khi khoản thanh toán đến hạn vào ngày 05.'
       ],
-      questions: ['dc4', 'dc4b'],
-      formula: '50.000 × 3 = 150.000đ',
-      feedback: 'Thanh toán tự động không bảo đảm tài khoản luôn có đủ tiền. Hãy kiểm tra ngày đến hạn, thời điểm có thu nhập và điều khoản thanh toán trước khi quyết định.'
+      questions: ['dc4'],
+      feedbackTitle: 'Chia nhỏ khoản thanh toán không làm mất đi nghĩa vụ thanh toán đúng hạn.',
+      feedback: [
+        'Trong tình huống này, ngày nhận lương muộn hơn ngày đến hạn thanh toán. Nếu tài khoản không đủ số dư vào ngày 05, khoản thanh toán có thể bị trễ hạn và phát sinh phí theo điều khoản giả định.',
+        'Thanh toán tự động chỉ là một tính năng hỗ trợ. Người sử dụng vẫn cần chủ động theo dõi thời hạn, chuẩn bị đủ số dư và hiểu rõ các điều khoản thanh toán.'
+      ]
     },
     {
-      key: 'final', num: 5, title: 'ĐẾN LƯỢT BẠN QUYẾT ĐỊNH', final: true,
+      key: 'final', num: 5, title: 'TRƯỚC KHI TING, BẠN TÍNH GÌ?', final: true,
       exportName: 'Final',
-      character: 'chi-tu', say: 'Máy hỏng rồi, giờ tính sao đây ta?',
+      character: 'chi-tu', say: 'Mua hay chưa mua, tính sao đây ta?',
       product: {
-        art: 'tablet', name: 'Máy tính bảng', price: '2.400.000đ',
-        installment: '600.000đ/tháng × 4 tháng', tags: ['Lãi suất 0% · Không phí dịch vụ']
+        art: 'tablet', name: 'Máy tính bảng 128GB', price: '2.400.000đ', oldPrice: '3.000.000đ',
+        installment: '600.000đ × 4 tháng',
+        meta: 'Đánh giá: 4,8/5 · Miễn phí vận chuyển'
       },
-      table: {
-        head: ['Thông tin', 'Giá trị'],
+      tables: [{
+        title: 'Thông tin đơn hàng giả định',
+        head: ['Thông tin', 'Chi tiết'],
         rows: [
-          ['Tổng số tiền phải trả', '2.400.000đ'],
-          ['Ngân sách còn lại mỗi tháng', '1.200.000đ'],
-          ['Ngày nhận thu nhập', 'Ngày 05'],
-          ['Ngày đến hạn thanh toán', 'Ngày 15']
+          ['Sản phẩm', 'Máy tính bảng 128GB'],
+          ['Giá bán', '3.000.000đ → 2.400.000đ'],
+          ['Mua trước trả sau (BNPL)', '600.000đ × 4 tháng'],
+          ['Lãi suất', '0%'],
+          ['Phí dịch vụ', '0đ'],
+          ['Ngày đến hạn', 'Ngày 15 hằng tháng'],
+          ['Phí trả chậm giả định', '50.000đ/kỳ']
         ]
-      },
+      }],
       context: [
-        'Thiết bị phục vụ việc học hiện tại của bạn đã bị hỏng và bạn cần một thiết bị thay thế.',
-        'Bạn tìm thấy một chiếc máy tính bảng phù hợp với nhu cầu sử dụng, có giá 2.400.000đ.',
-        'Sau khi trừ chi phí sinh hoạt, khoản dự phòng và các nghĩa vụ thanh toán hiện có, bạn còn 1.200.000đ mỗi tháng trong 4 tháng tới.'
+        'Bạn đang là sinh viên và có công việc làm thêm. Chiếc laptop hiện tại vẫn hoạt động tốt nhưng khá bất tiện khi mang đến trường.',
+        'Bạn đang cân nhắc mua một chiếc máy tính bảng để đọc tài liệu, ghi chú và giải trí.',
+        'Sau khi trừ chi phí sinh hoạt, khoản dự phòng và các khoản thanh toán hiện có, bạn còn 1.200.000đ mỗi tháng trong bốn tháng tiếp theo. Bạn nhận thu nhập vào ngày 05 hằng tháng.'
       ],
-      questions: ['dc5a', 'dc5b', 'dc5c'],
-      feedback: 'Mua trước trả sau (BNPL) có thể là một phương án phù hợp khi bạn đã cân nhắc nhu cầu thực tế, tổng chi phí, khả năng chi trả và nghĩa vụ thanh toán.'
+      questions: ['dc51', 'dc52']
     }
   ];
   const MAIN_ROUNDS = ROUNDS.filter((r) => !r.final);
 
-  /* Câu hỏi Decision Check (mã phương án cố định A-E) */
+  /* Câu hỏi Decision Check: mã phương án cố định A-E, hiển thị đúng thứ tự trong bảng hỏi */
   const DC_FIELDS = {
     dc1: {
-      type: 'single', required: true, shuffle: true, score: 'decision', best: 'C', round: 'r1',
-      label: 'Trong tình huống này, bạn sẽ ưu tiên thực hiện việc nào trước khi đưa ra quyết định?',
+      type: 'single', required: true, score: true, best: 'B', round: 'r1',
+      label: 'Xét về giá trị sử dụng đối với bản thân, thông tin nào giúp bạn đánh giá việc nâng cấp tai nghe có phù hợp hay không?',
       options: [
-        { v: 'A', l: 'Kiểm tra mức giảm giá so với những đợt khuyến mãi trước.' },
-        { v: 'B', l: 'Xem đánh giá và trải nghiệm của những người đã mua sản phẩm.' },
-        { v: 'C', l: 'So sánh tính năng của tai nghe mới với nhu cầu sử dụng hiện tại.' },
-        { v: 'D', l: 'Kiểm tra số tiền cần thanh toán trong mỗi kỳ.' }
+        { v: 'A', l: 'Mức chênh lệch giữa giá ưu đãi và giá bán thông thường.' },
+        { v: 'B', l: 'Khả năng cải thiện trải nghiệm học tập so với tai nghe hiện tại.' },
+        { v: 'C', l: 'Mức độ hài lòng của những người đã sử dụng sản phẩm.' },
+        { v: 'D', l: 'Sự khác biệt về tính năng và thiết kế giữa hai chiếc tai nghe.' },
+        UNSURE
       ]
     },
     dc2: {
-      type: 'single', required: true, shuffle: true, score: 'decision', best: 'A', round: 'r2',
-      label: 'Để so sánh mức độ tiết kiệm giữa hai phương thức thanh toán, bạn sẽ ưu tiên kiểm tra thông tin nào?',
+      type: 'single', required: true, score: true, best: 'C', round: 'r2',
+      label: 'Nếu thanh toán đúng hạn, cách nào giúp bạn xác định đầy đủ tổng số tiền phải trả khi sử dụng Mua trước trả sau (BNPL) trong tình huống trên?',
       options: [
-        { v: 'A', l: 'Tổng số tiền phải trả sau khi áp dụng voucher và các khoản phí.' },
-        { v: 'B', l: 'Giá trị voucher nhận được khi lựa chọn phương thức thanh toán.' },
-        { v: 'C', l: 'Số tiền cần thanh toán trong kỳ đầu tiên.' },
-        { v: 'D', l: 'Mức lãi suất được áp dụng trong suốt thời gian thanh toán.' }
-      ]
-    },
-    dc2b: {
-      type: 'single', required: true, shuffle: true, score: 'calc', best: 'D', round: 'r2',
-      label: 'Theo thông tin trên, tổng số tiền bạn phải thanh toán nếu sử dụng Mua trước trả sau (BNPL) là bao nhiêu?',
-      options: [
-        { v: 'A', l: '1.100.000đ.' }, { v: 'B', l: '1.130.000đ.' }, { v: 'C', l: '1.200.000đ.' }, { v: 'D', l: '1.220.000đ.' }, UNSURE
+        { v: 'A', l: 'Xem giá sau khi áp dụng voucher và mức lãi suất.' },
+        { v: 'B', l: 'Xem tiền hàng của mỗi kỳ, chưa bao gồm phí dịch vụ.' },
+        { v: 'C', l: 'Xem giá sau khi áp dụng voucher và tổng phí dịch vụ của các kỳ.' },
+        { v: 'D', l: 'Xem giá bán ban đầu và giá trị voucher được áp dụng.' },
+        UNSURE
       ]
     },
     dc3: {
-      type: 'single', required: true, shuffle: true, score: 'decision', best: 'B', round: 'r3',
-      label: 'Bạn sẽ ưu tiên dựa vào thông tin nào để đánh giá khả năng chi trả cho sản phẩm?',
+      type: 'single', required: true, score: true, best: 'C', round: 'r3',
+      label: 'Thông tin nào là căn cứ phù hợp nhất để đánh giá liệu bạn có thể duy trì khoản thanh toán cho chiếc loa trong ba tháng tiếp theo?',
       options: [
-        { v: 'A', l: 'Hạn mức Mua trước trả sau (BNPL) hiện còn khả dụng.' },
-        { v: 'B', l: 'Thu nhập chắc chắn sau khi trừ chi phí và các khoản phải trả trong từng tháng.' },
-        { v: 'C', l: 'Thu nhập hiện tại kết hợp với khoản thu nhập làm thêm dự kiến.' },
-        { v: 'D', l: 'Số tiền trả góp mới so với số tiền còn lại của tháng hiện tại.' }
-      ]
-    },
-    dc3b: {
-      type: 'single', required: true, shuffle: true, score: 'calc', best: 'C', round: 'r3',
-      label: 'Nếu mua sản phẩm và không tính khoản thu nhập làm thêm chưa được xác nhận, bạn sẽ còn lại bao nhiêu tiền mỗi tháng sau khi thanh toán các khoản chi phí đã nêu?',
-      options: [
-        { v: 'A', l: '800.000đ.' }, { v: 'B', l: '1.200.000đ.' }, { v: 'C', l: '200.000đ.' }, { v: 'D', l: '1.500.000đ.' }, UNSURE
+        { v: 'A', l: 'Hạn mức còn khả dụng so với giá bán của chiếc loa.' },
+        { v: 'B', l: 'Thu nhập cố định hằng tháng so với khoản thanh toán mới.' },
+        { v: 'C', l: 'Ngân sách còn lại sau chi tiêu và trả góp so với khoản thanh toán mới.' },
+        { v: 'D', l: 'Tổng thu nhập dự kiến so với giá trị của chiếc loa.' },
+        UNSURE
       ]
     },
     dc4: {
-      type: 'single', required: true, shuffle: true, score: 'decision', best: 'D', round: 'r4',
-      label: 'Trước khi xác nhận giao dịch, bạn sẽ ưu tiên thực hiện việc nào?',
+      type: 'single', required: true, score: true, best: 'A', round: 'r4',
+      label: 'Nhận định nào phản ánh đúng trách nhiệm thanh toán của bạn nếu thực hiện giao dịch này?',
       options: [
-        { v: 'A', l: 'Đặt lời nhắc thanh toán vào ngày nhận lương hằng tháng.' },
-        { v: 'B', l: 'Kiểm tra số dư hiện tại để bảo đảm thanh toán được kỳ đầu tiên.' },
-        { v: 'C', l: 'Bật tính năng thanh toán tự động để hạn chế việc quên thanh toán.' },
-        { v: 'D', l: 'Đối chiếu lịch đến hạn với thời điểm có tiền và điều khoản trả chậm.' }
+        { v: 'A', l: 'Bạn cần thanh toán đủ số tiền của từng kỳ chậm nhất vào ngày đến hạn.' },
+        { v: 'B', l: 'Bạn có thể thanh toán vào ngày nhận lương nếu đã bật thanh toán tự động.' },
+        { v: 'C', l: 'Bạn có thể hoàn thành khoản thanh toán vào bất kỳ ngày nào trong tháng.' },
+        { v: 'D', l: 'Bạn chỉ cần bảo đảm thanh toán đủ tổng giá trị sản phẩm trong ba tháng.' },
+        UNSURE
       ]
     },
-    dc4b: {
-      type: 'single', required: true, shuffle: true, score: 'calc', best: 'B', round: 'r4',
-      label: 'Giả sử bạn không có sẵn tiền trước ngày nhận lương và chỉ có thể thanh toán vào ngày 10 mỗi tháng, tổng phí trả chậm sau 3 kỳ là bao nhiêu?',
+    // DC5.1: không giới hạn số phương án, không báo trước có 4 yếu tố trọng tâm (factor = yếu tố trọng tâm)
+    dc51: {
+      type: 'multi', required: true, round: 'final', code: 'DC5.1',
+      label: 'Trước khi quyết định có mua chiếc máy tính bảng bằng Mua trước trả sau (BNPL) hay không, bạn sẽ xem xét những thông tin nào?',
+      hint: 'Bạn có thể chọn nhiều phương án.',
+      exclusive: ['F09'],
       options: [
-        { v: 'A', l: '50.000đ.' }, { v: 'B', l: '150.000đ.' }, { v: 'C', l: '100.000đ.' }, { v: 'D', l: 'Không phát sinh phí vì đã bật thanh toán tự động.' }, UNSURE
+        { v: 'F01', key: 'F01_Study_Need', l: 'Mức độ cần thiết của máy tính bảng đối với việc học.', factor: 'need' },
+        { v: 'F02', key: 'F02_Reviews', l: 'Đánh giá của những người đã mua sản phẩm.' },
+        { v: 'F03', key: 'F03_Budget_vs_Payment', l: 'Ngân sách còn lại so với khoản thanh toán hằng tháng.', factor: 'affordability' },
+        { v: 'F04', key: 'F04_Discount', l: 'Mức giảm giá so với giá bán ban đầu.' },
+        { v: 'F05', key: 'F05_Total_Payment', l: 'Tổng số tiền phải trả trong bốn tháng.', factor: 'total_cost' },
+        { v: 'F06', key: 'F06_Brand_Design', l: 'Thương hiệu và thiết kế của sản phẩm.' },
+        { v: 'F07', key: 'F07_Due_Date_Late_Fee', l: 'Ngày đến hạn và điều khoản trả chậm.', factor: 'repayment' },
+        { v: 'F08', key: 'F08_Own_Now', l: 'Khả năng nhận và sử dụng sản phẩm ngay.' },
+        { v: 'F09', key: 'F09_Undecided', l: 'Tôi chưa xác định được.', unsure: true }
       ]
     },
-    dc5a: {
-      type: 'single', required: true, shuffle: true, round: 'final',
-      label: 'Trong tình huống này, bạn có xu hướng đưa ra quyết định nào?',
+    dc52: {
+      type: 'single', required: true, round: 'final', code: 'DC5.2',
+      label: 'Sau khi xem xét những thông tin trên, đâu là lựa chọn gần nhất với quyết định của bạn ở thời điểm hiện tại?',
       options: [
-        { v: 'A', l: 'Mua sản phẩm bằng hình thức Mua trước trả sau (BNPL).' },
-        { v: 'B', l: 'Chờ đến khi có đủ tiền để thanh toán toàn bộ.' },
-        { v: 'C', l: 'Tìm một sản phẩm khác có mức giá thấp hơn.' },
-        { v: 'D', l: 'Chưa đưa ra quyết định và tiếp tục tìm hiểu.' }
-      ]
-    },
-    dc5b: { type: 'text', round: 'final', label: 'Điều gì khiến bạn đưa ra quyết định trên?' },
-    dc5c: {
-      type: 'multi', required: true, shuffle: true, round: 'final', max: 4,
-      label: 'Những thông tin nào ảnh hưởng nhiều nhất đến quyết định của bạn?',
-      hint: 'Chọn từ 1 đến tối đa 4 phương án.',
-      // pts: điểm Integrated Score (yếu tố gắn với 4 điều cần tính = 1)
-      options: [
-        { v: 'need', key: 'Study_Need', l: 'Nhu cầu sử dụng thiết bị cho việc học.', pts: 1 },
-        { v: 'zero_interest', key: 'Zero_Interest', l: 'Mức lãi suất 0%.', pts: 0 },
-        { v: 'budget', key: 'Monthly_Budget', l: 'Ngân sách thực tế còn lại mỗi tháng.', pts: 1 },
-        { v: 'own_now', key: 'Own_Now', l: 'Khả năng sở hữu sản phẩm ngay.', pts: 0 },
-        { v: 'total', key: 'Total_Payment', l: 'Tổng số tiền phải thanh toán.', pts: 1 },
-        { v: 'brand', key: 'Brand_Design', l: 'Thương hiệu và mẫu mã sản phẩm.', pts: 0 },
-        { v: 'schedule', key: 'Payment_Schedule', l: 'Thời hạn và lịch thanh toán.', pts: 1 },
-        { v: 'split', key: 'Split_Payments', l: 'Số tiền được chia nhỏ thành nhiều kỳ.', pts: 0 }
+        { v: 'A', l: 'Mua chiếc máy tính bảng bằng Mua trước trả sau (BNPL).' },
+        { v: 'B', l: 'Mua chiếc máy tính bảng bằng hình thức thanh toán ngay nếu có đủ tiền.' },
+        { v: 'C', l: 'Tìm một sản phẩm khác phù hợp hơn.' },
+        { v: 'D', l: 'Trì hoãn việc mua chiếc máy tính bảng.' },
+        { v: 'E', l: 'Tiếp tục tìm hiểu vì chưa thể đưa ra quyết định.' }
       ]
     }
   };
-
-  /* Lời nhận xét theo Decision Score (0-4) */
-  const RESULTS = {
-    4: { title: 'BẠN ĐÃ TÍNH ĐỦ 4 ĐIỀU!', comment: 'Bạn đã thể hiện sự cân nhắc ở cả 4 tình huống. Trước khi đưa ra quyết định mua sắm, hãy tiếp tục duy trì thói quen xem xét nhu cầu, tổng chi phí, khả năng chi trả và nghĩa vụ thanh toán.' },
-    3: { title: 'CHỈ CÒN MỘT ĐIỀU CẦN TÍNH!', comment: 'Bạn đã thể hiện sự cân nhắc ở phần lớn tình huống. Tuy nhiên, vẫn còn một yếu tố cần chú ý hơn trước khi quyết định mua sắm.' },
-    2: { title: 'ĐÃ TÍNH, NHƯNG CHƯA ĐỦ!', comment: 'Bạn đã bắt đầu xem xét một số yếu tố quan trọng, nhưng vẫn còn những điểm cần kiểm tra kỹ hơn trước khi lựa chọn Mua trước trả sau (BNPL).' },
-    1: { title: 'CÒN KHÁ NHIỀU ĐIỀU CẦN TÍNH!', comment: 'Một quyết định mua sắm không chỉ dừng lại ở việc có thể sở hữu món đồ ngay lúc này. Hãy dành thêm thời gian để xem xét những yếu tố liên quan.' },
-    0: { title: 'KHOAN TING, MÌNH TÍNH LẠI NHÉ!', comment: 'Trước khi quyết định mua, hãy thử nhìn lại nhu cầu, tổng chi phí, khả năng chi trả và nghĩa vụ thanh toán của mình.' }
-  };
+  const CORE_OPTIONS = DC_FIELDS.dc51.options.filter((o) => o.factor).map((o) => o.v);  // F01, F03, F05, F07
+  const INFO_OPTIONS = DC_FIELDS.dc51.options.filter((o) => !o.unsure).map((o) => o.v); // F01-F08
 
   const EVAL_ITEMS = [
     'Nội dung chiến dịch gần gũi với trải nghiệm và mối quan tâm của Gen Z.',
@@ -322,7 +347,7 @@
     q8: { type: 'grid', required: true, aware: true, label: 'Bạn đánh giá mức độ đồng ý với những nhận định sau:', items: EVAL_ITEMS, options: scale(LIKERT7) },
     q9: { type: 'text', aware: true, label: 'Điều gì ở chiến dịch khiến bạn ấn tượng hoặc ghi nhớ nhất?' },
     q10: { type: 'text', aware: true, label: 'Bạn có nhớ thông điệp hoặc câu tagline chính của chiến dịch không? Nếu có, hãy ghi lại theo trí nhớ của bạn.' },
-    q11: { type: 'single', required: true, aware: true, label: 'Bạn đã từng nhìn thấy hoặc nghe đến thông điệp “Sau tiếng TING, bạn đã TÍNH gì chưa” chưa?', options: YES_NO_UNSURE },
+    q11: { type: 'single', required: true, aware: true, label: 'Bạn đã từng nhìn thấy hoặc nghe đến tagline “Tính Tịch Tình TING, Mua Gì Cũng TÍNH” chưa?', options: YES_NO_UNSURE },
     q12: {
       type: 'single', required: true, aware: true, best: 'B',
       label: 'Theo bạn, chiến dịch Con Nhà “Lính”, Tính Rồi Mua muốn truyền tải thông điệp nào sau đây?',
@@ -349,22 +374,31 @@
   INT_ITEMS.forEach((it) => { fields[it.key] = { type: 'single', numeric: true, required: true, options: scale(LIKERT7), label: it.l }; });
 
   return {
+    SURVEY_VERSION: 'v2', // tăng khi đổi bảng hỏi; dữ liệu cũ giữ phiên bản cũ để không lẫn khi phân tích
     TEXT_MAX: 2000,
     fields,
     ROUNDS,
     MAIN_ROUNDS,
-    RESULTS,
+    CORE_OPTIONS,
+    INFO_OPTIONS,
     EVAL_ITEMS,
     INT_ITEMS,
     CHANNELS,
     CONTENT,
     LIKERT7,
-    POSITIVE_INTENTION_MIN: 5, // INT_Mean >= 5: Positive Intention
-    STRONG_INTENTION_MIN: 6,   // INT_Mean >= 6: Strong Intention
-    KPI: { toolCompletions: 400, fullDecisionCheck: 200 },
-    // Từ khóa nhận diện chiến dịch trong câu trả lời mở (Câu 1 - Unaided Awareness, Câu 10 - Message Recall)
+    // Câu 2 = Chưa từng / Không chắc: bỏ qua câu đánh giá nội dung chiến dịch, chuyển đến Decision Check
+    KPI: { dcParticipants: 400, fullDecisionCheck: 200 },
+    // Phản hồi chưa hoàn thành, không hoạt động quá số phút này được tính là bỏ dở (ít hơn = có thể đang làm)
+    ACTIVE_MINUTES: 30,
+    VALIDITY: [
+      { v: 'valid', l: 'Hợp lệ' },
+      { v: 'review', l: 'Cần kiểm tra' },
+      { v: 'invalid', l: 'Không hợp lệ' },
+      { v: 'test', l: 'Dữ liệu thử nghiệm' }
+    ],
+    // Từ khóa gợi ý cho Admin khi mã hóa thủ công câu trả lời mở (Câu 1 - nhận biết chiến dịch, Câu 10 - ghi nhớ thông điệp)
     CAMPAIGN_KEYWORDS: ['con nhà lính', 'con nha linh', 'tính rồi mua', 'tinh roi mua', 'tính trước khi ting', 'tinh truoc khi ting', 'tính tịch tình ting', 'tinh tich tinh ting', 'lính'],
-    MESSAGE_KEYWORDS: ['ting'],
+    MESSAGE_KEYWORDS: ['tính tịch tình ting', 'tinh tich tinh ting', 'mua gì cũng tính', 'mua gi cung tinh', 'trước khi ting', 'truoc khi ting', 'tính rồi mua', 'tinh roi mua'],
     LINKS: {
       fanpage: '' // Dán link Fanpage chiến dịch vào đây, ví dụ 'https://www.facebook.com/...'
     },
@@ -402,8 +436,12 @@
       intTitle: 'CÒN NHỮNG LẦN MUA SẮM TIẾP THEO?',
       intIntro: 'Hãy cho biết mức độ đồng ý của bạn với những nhận định dưới đây dựa trên suy nghĩ và dự định thực tế của bản thân. Không có câu trả lời đúng hay sai.',
       resultTitle: 'BẠN ĐÃ TÍNH NHỮNG GÌ TRƯỚC KHI TING?',
-      statusOk: 'Đã ưu tiên cân nhắc',
-      statusMore: 'Có thể cân nhắc thêm',
+      statusOk: 'Trả lời đúng',
+      statusMore: 'Có thể tìm hiểu thêm',
+      finalLabel: 'Trong tình huống mua sắm tổng hợp',
+      finalFull: 'Bạn đã lựa chọn xem xét cả bốn yếu tố trọng tâm trước khi đưa ra quyết định.',
+      finalChosen: 'Những yếu tố bạn đã xem xét',
+      finalMore: 'Những yếu tố có thể xem xét thêm',
       closingTitle: 'TÍNH ĐỦ RỒI HẴNG TING!',
       closing: 'Không phải không mua, mà là tính rồi mới mua.',
       slogan: 'TÍNH TỊCH TÌNH TING - MUA GÌ CŨNG TÍNH!',

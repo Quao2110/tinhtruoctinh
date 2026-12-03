@@ -5,21 +5,24 @@
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const esc = (s) => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const fmt = (x, suf) => (x === null || x === undefined ? '–' : String(x).replace('.', ',') + (suf || ''));
-  const STATUS = { completed: 'Hoàn thành', in_progress: 'Chưa hoàn thành', invalid: 'Không hợp lệ' };
-  const EXPO = { yes: 'Đã tiếp cận', no: 'Chưa tiếp cận', unsure: 'Không chắc/Không nhớ' };
+  // Quy tắc hiển thị: không có dữ liệu → N/A; làm tròn 2 chữ số thập phân
+  const fmt = (x, suf) => (x === null || x === undefined || Number.isNaN(x) ? 'N/A' : (Math.round(x * 100) / 100).toString().replace('.', ',') + (suf || ''));
+  const STATUS = { completed: 'Hoàn thành', in_progress: 'Chưa hoàn thành', invalid: 'Không đủ điều kiện' };
+  const EXPO = Object.fromEntries(F.q2.options.map((o) => [o.v, o.l]));
+  const VALIDITY = Object.fromEntries(S.VALIDITY.map((v) => [v.v, v.l]));
   const STEP_LABEL = {
     privacy: 'Quyền riêng tư', screening: 'Sàng lọc', campaign_awareness: 'Campaign · Câu 1-2',
     campaign_channels: 'Campaign · Câu 3-4', campaign_content: 'Campaign · Câu 5-7', campaign_eval: 'Campaign · Câu 8',
     campaign_recall: 'Campaign · Câu 9-10', dc_intro: 'Giới thiệu Decision Check',
     round_r1: 'Round 1', round_r2: 'Round 2', round_r3: 'Round 3', round_r4: 'Round 4', round_final: 'Final Round',
-    intention: 'Intention Check', campaign_message: 'Campaign · Câu 11-13', result: 'Kết quả', done: 'Hoàn tất'
+    intention: 'Intention Check', campaign_message: 'Campaign · Câu 11-13', result: 'Kết quả', done: 'Hoàn tất', unknown: 'Không rõ'
   };
-  const dur = (s) => (s === null || s === undefined ? '–' : `${Math.floor(s / 60)} phút ${String(s % 60).padStart(2, '0')} giây`);
+  const dur = (s) => (s === null || s === undefined ? 'N/A' : `${Math.floor(s / 60)} phút ${String(s % 60).padStart(2, '0')} giây`);
 
   let me = null;
   let summary = null;
   let page = 1;
+  const isAdmin = () => me && me.role === 'admin';
 
   async function api(url, opts) {
     const res = await fetch(url, Object.assign({ headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin' }, opts || {}));
@@ -28,6 +31,7 @@
     if (!res.ok) throw new Error(data.error || 'Lỗi');
     return data;
   }
+  const post = (url, body) => api(url, { method: 'POST', body: JSON.stringify(body || {}) });
 
   /* ---------------- Đăng nhập ---------------- */
   function showLogin() { $('#dash').hidden = true; $('#login').hidden = false; }
@@ -72,7 +76,7 @@
   const kpiRate = (label, r, desc, hl) => kpi(label, fmt(r.pct, '%'), `${rateTxt(r)}${desc ? ' · ' + desc : ''}`, hl);
   function bars(list, opt) {
     const o = opt || {};
-    if (!list || !list.length) return '<p class="empty">Chưa có dữ liệu.</p>';
+    if (!list || !list.length) return '<p class="empty">N/A · Chưa có dữ liệu.</p>';
     const max = o.max || Math.max(1, ...list.map((x) => (o.value ? o.value(x) : x.pct) || 0));
     return `<div class="bars">${list.map((x) => {
       const val = (o.value ? o.value(x) : x.pct) || 0;
@@ -80,197 +84,254 @@
       return `<div class="bar-row"><div class="bar-label" title="${esc(x.label)}">${esc(x.label)}</div><div class="bar-track"><div class="bar-fill ${o.cls ? o.cls(x) : x.best ? 'good' : ''}" style="width:${(val / max) * 100}%"></div></div><div class="bar-val">${right}</div></div>`;
     }).join('')}</div>`;
   }
-  const meanBars = (list, max) => bars(list, { value: (x) => x.mean || 0, max, right: (x) => fmt(x.mean), cls: () => 'good' });
+  const meanBars = (list, max) => bars(list, { value: (x) => x.mean || 0, max, right: (x) => `${fmt(x.mean)} <small>(SD ${fmt(x.sd)} · n ${x.n})</small>`, cls: () => 'good' });
   function cols(list, xLabel) {
     const max = Math.max(1, ...list.map((x) => x.n));
     return `<div class="cols">${list.map((x) => `<div class="col"><div class="col-bar" style="height:${(x.n / max) * 100}%"><span>${x.n} · ${fmt(x.pct, '%')}</span></div><div class="col-x">${xLabel(x)}</div></div>`).join('')}</div>`;
   }
   const panel = (title, sub, body, cls) => `<div class="panel ${cls || ''}"><h3>${esc(title)}</h3>${sub ? `<div class="p-sub">${esc(sub)}</div>` : ''}${body}</div>`;
-  const textList = (items) => (items && items.length
-    ? `<ul class="texts">${items.map((t) => `<li><span class="mono">${esc(t.id)}</span>${esc(t.text)}</li>`).join('')}</ul>`
-    : '<p class="empty">Chưa có câu trả lời.</p>');
-  const baseNote = (n, what) => `Cỡ mẫu n = ${n} ${what}`;
+  const table = (head, rows) => `<div class="table-wrap"><table class="table cmp"><thead><tr>${head.map((h, i) => `<th class="${i ? 'num' : ''}">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, i) => `<td class="${i ? 'num' : ''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  // Câu trả lời mở; với Câu 1 / Câu 10 có nút mã hóa thủ công (1 = đúng, 0 = không)
+  const textList = (items, codeKey) => (items && items.length
+    ? `<ul class="texts">${items.map((t) => `<li><span class="mono">${esc(t.id.slice(0, 8))}</span>${esc(t.text)}${codeKey ? codeBtns(t, codeKey) : ''}</li>`).join('')}</ul>`
+    : '<p class="empty">N/A · Chưa có câu trả lời.</p>');
+  function codeBtns(t, key) {
+    const hint = t.suggest === 1 ? '<span class="sug" title="Có từ khóa gợi ý">gợi ý: 1</span>' : '';
+    if (!isAdmin()) return `<span class="coded">${t.coded === null ? 'Chưa mã hóa' : 'Mã: ' + t.coded}</span>${hint}`;
+    return `<span class="code-btns">${hint}${[1, 0].map((v) => `<button type="button" class="cbtn ${t.coded === v ? 'on' : ''}" data-code="${esc(t.id)}" data-key="${key}" data-v="${t.coded === v ? '' : v}" title="${v ? 'Đúng' : 'Không đúng'}${t.coded === v ? ' (bấm lại để bỏ mã)' : ''}">${v}</button>`).join('')}</span>`;
+  }
+  const baseNote = (n, what) => `n = ${n} ${what}`;
 
   /* ---------------- Tổng hợp ---------------- */
   async function loadSummary() {
     try { summary = await api(`/api/admin/summary?${filterQuery()}`); } catch (_) { return; }
     $('#updated').textContent = 'Cập nhật: ' + new Date(summary.generatedAt).toLocaleString('vi-VN');
-    $('#filterState').textContent = summary.filtered ? `· Đang lọc: ${summary.overview.starts}/${summary.totalAll} phản hồi` : '';
-    renderOverview(); renderCampaign(); renderDecision(); renderIntention(); renderFeedback();
+    $('#filterState').textContent = `· Phiên bản ${summary.version === 'all' ? 'tất cả' : summary.version}${summary.filtered ? ` · Đang lọc: ${summary.overview.starts}/${summary.totalAll} phản hồi` : ''}`;
+    const vs = $('#filters [name="version"]');
+    const cur = vs.value;
+    vs.innerHTML = `<option value="">${esc(summary.currentVersion)} (hiện tại)</option>${summary.versions.filter((v) => v !== summary.currentVersion).map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join('')}<option value="all">Tất cả phiên bản</option>`;
+    vs.value = cur;
+    renderOverview(); renderCampaign(); renderDecision(); renderFinal(); renderIntention(); renderCompare(); renderWebsite();
   }
 
   function headlineCards() {
     const h = summary.headline;
     return `<div class="headline">
-      <div class="hcard pink"><div class="h-label">Chỉ số trọng tâm 01 · Full 4-Factor Consideration Rate</div>
-        <div class="h-value">${fmt(h.fullConsideration.pct, '%')}</div>
-        <div class="h-sub"><b>${h.fullConsideration.n}</b> người đạt 4/4 yếu tố trên <b>${h.fullConsideration.base}</b> người hoàn thành 4 Round chính</div></div>
-      <div class="hcard mint"><div class="h-label">Chỉ số trọng tâm 02 · Overall Intention Mean</div>
+      <div class="hcard pink"><div class="h-label">Chỉ số chính 01 · Full 4-Factor Selection Rate</div>
+        <div class="h-value">${fmt(h.fullSelection.pct, '%')}</div>
+        <div class="h-sub"><b>${h.fullSelection.n}</b> người chọn đủ F01, F03, F05, F07 ở DC5.1 trên <b>${h.fullSelection.base}</b> người hợp lệ đã trả lời DC5.1</div></div>
+      <div class="hcard mint"><div class="h-label">Chỉ số chính 02 · Overall Intention Mean</div>
         <div class="h-value">${fmt(h.intentionMean.value)}<small>/7</small></div>
-        <div class="h-sub">Trung bình INT_Mean của <b>${h.intentionMean.base}</b> người hợp lệ đã hoàn thành Intention Check</div></div>
+        <div class="h-sub">Trung bình INT_Mean (SD ${fmt(h.intentionMean.sd)}) của <b>${h.intentionMean.base}</b> người hợp lệ đã trả lời đủ INT1-INT3</div></div>
     </div>`;
   }
 
+  /* A + B */
   function renderOverview() {
     const o = summary.overview;
     $('[data-panel="overview"]').innerHTML = `
       ${headlineCards()}
-      <h2 class="section-title">Tiến độ KPI</h2>
-      <div class="grid2">${o.kpi.map((k) => `<div class="panel"><h3>${esc(k.label)}</h3><div class="p-sub">Mục tiêu ${k.target}</div>
+      <h2 class="section-title">KPI</h2>
+      <div class="grid2">${o.kpi.map((k) => `<div class="panel"><h3>${esc(k.label)} ≥ ${k.target}</h3><div class="p-sub">${esc(k.desc)}</div>
         <div class="kpi-prog"><div class="kp-track"><div class="kp-fill" style="width:${Math.min(100, k.pct || 0)}%"></div></div><b>${k.n}/${k.target}</b><span>${fmt(k.pct, '%')}</span></div></div>`).join('')}</div>
       <h2 class="section-title">Tổng quan</h2>
       <div class="kpis">
-        ${kpi('Lượt truy cập website', o.visits, 'Số phiên mở trang khảo sát (không áp dụng bộ lọc)')}
+        ${kpi('Lượt truy cập website', o.visits, 'Số phiên mở trang (không áp dụng bộ lọc)')}
         ${kpi('Bắt đầu khảo sát', o.starts, 'Đã đồng ý quyền riêng tư')}
-        ${kpi('Phản hồi hợp lệ', o.valid, `Đạt 3 tiêu chí sàng lọc · ${o.invalid} không hợp lệ`, true)}
-        ${kpi('Hoàn thành Decision Check', o.decisionDone, 'Hợp lệ, xong cả 5 Round')}
-        ${kpi('Hoàn thành Intention Check', o.intentionDone, 'Hợp lệ, trả lời đủ INT1-INT3')}
-        ${kpi('Hoàn thành toàn bộ', o.completed, '', true)}
-        ${kpi('Tỷ lệ hoàn thành', fmt(o.completionRate, '%'), `${o.completed}/${o.valid} phản hồi hợp lệ`)}
-        ${kpi('Tỷ lệ bỏ dở', fmt(o.dropRate, '%'), `${o.valid - o.completed}/${o.valid} hợp lệ chưa hoàn thành (gồm ${o.inProgress} có thể đang làm)`)}
+        ${kpi('Phản hồi hợp lệ', o.valid, `Đạt sàng lọc, không bị loại · ${o.ineligible} không đủ điều kiện · ${o.excluded} bị loại thủ công`, true)}
+        ${kpi('Cần kiểm tra', o.review, 'Đang đánh dấu “Cần kiểm tra” (vẫn được tính)')}
+        ${kpi('Bắt đầu Round 1', o.dcStarted, 'Decision Check Participants')}
+        ${kpi('Hoàn thành DC1-DC4', o.coreDone, '')}
+        ${kpi('Hoàn thành Final Round', o.finalDone, 'DC5.1 và DC5.2')}
+        ${kpi('Full Decision Check', o.fullDcDone, 'Round 1-4 và Final Round', true)}
+        ${kpi('Hoàn thành Intention Check', o.intentionDone, 'INT1-INT3')}
+        ${kpi('Hoàn thành toàn bộ', o.completed, `Tỷ lệ ${fmt(o.completionRate, '%')} trên người hợp lệ`, true)}
+        ${kpi('Đang thực hiện', o.inProgress, `Có hoạt động trong ${S.ACTIVE_MINUTES} phút gần nhất`)}
+        ${kpi('Chưa hoàn thành (bỏ dở)', o.incomplete, `Không hoạt động quá ${S.ACTIVE_MINUTES} phút`)}
       </div>
       <div class="grid2">
-        ${panel('Phễu khảo sát', 'Số lượt qua từng giai đoạn', bars([
+        ${panel('Phễu khảo sát', 'Số người qua từng giai đoạn', bars([
           { label: 'Truy cập', n: o.visits },
-          { label: 'Bắt đầu', n: o.starts },
+          { label: 'Bắt đầu khảo sát', n: o.starts },
           { label: 'Hợp lệ', n: o.valid },
-          { label: 'Xong Decision Check', n: o.decisionDone },
+          { label: 'Bắt đầu Round 1', n: o.dcStarted },
+          { label: 'Xong DC1-DC4', n: o.coreDone },
+          { label: 'Full Decision Check', n: o.fullDcDone },
           { label: 'Xong Intention Check', n: o.intentionDone },
           { label: 'Hoàn thành toàn bộ', n: o.completed }
         ], { value: (x) => x.n, max: Math.max(1, o.visits, o.starts), right: (x) => String(x.n) }))}
-        ${panel('Nguồn truy cập', baseNote(o.starts, 'lượt bắt đầu'), bars(o.sources))}
+        ${panel('Trạng thái dữ liệu', 'Tất cả phản hồi trong phạm vi lọc', bars(o.validity.map((v) => ({ label: v.label, n: v.n })), { value: (x) => x.n, right: (x) => String(x.n) }))}
       </div>`;
   }
 
+  /* C */
+  function questionPanel(q, c) {
+    const who = q.key === 'q1' || q.key === 'q2' ? 'người hợp lệ đã trả lời' : 'người đã tiếp cận chiến dịch và trả lời';
+    const sub = `${baseNote(q.base, who)}${q.type === 'multi' ? ' · chọn nhiều, tổng % có thể > 100%' : ''}${q.mean !== undefined ? ` · Trung bình ${fmt(q.mean)} (SD ${fmt(q.sd)})` : ''}`;
+    let body = `<p class="q-label">${esc(q.label)}</p>`;
+    if (q.options) body += bars(q.options.map((x) => ({ ...x, label: (q.key === 'q12' ? x.v + '. ' : '') + x.label })));
+    if (q.items) body += meanBars(q.items.map((x) => ({ label: `${x.code}. ${x.text}`, ...x })), 7) + `<p class="hint">Trung bình CE1-CE6: ${fmt(q.overall.mean)} (SD ${fmt(q.overall.sd)}, n ${q.overall.n})</p>`;
+    if (q.key === 'q1') body += codingBlock(c.q1Coding, 'Unaided Awareness (mã hóa thủ công)', 'q1');
+    if (q.key === 'q10') body += codingBlock(c.q10Coding, 'Message Recall (mã hóa thủ công)', 'q10');
+    if (q.key === 'q9') body += textList(c.openEnded.q9);
+    return panel(`${q.code}`, sub, body, q.type === 'text' || q.items ? 'wide' : '');
+  }
+  function codingBlock(k, title, key) {
+    return `<div class="coding"><b>${esc(title)}: ${fmt(k.pct, '%')}</b> <small>(${k.yes}/${k.coded} câu đã mã hóa · ${k.wrote} người có ghi · còn ${k.pending} chưa mã hóa · ${k.suggested} câu có từ khóa gợi ý)</small></div>`
+      + textList(summary.campaign.openEnded[key], key);
+  }
   function renderCampaign() {
     const c = summary.campaign;
-    const pre = baseNote(c.preBase, 'người đã tiếp cận và hoàn thành Câu 3-8');
-    const post = baseNote(c.postBase, 'người đã tiếp cận và hoàn thành Câu 11-13');
     $('[data-panel="campaign"]').innerHTML = `
-      <h2 class="section-title">Campaign Communication Dashboard</h2>
-      <p class="section-note">Awareness tính trên ${c.base} người hợp lệ đã trả lời Câu 2. Các chỉ số còn lại chỉ tính trên nhóm đã tiếp cận chiến dịch (${c.awareBase} người).</p>
+      <h2 class="section-title">Campaign Communication · Câu 1 - Câu 13</h2>
+      <p class="section-note">Câu 1-2 tính trên ${c.base} người hợp lệ đã trả lời Câu 2. Câu 3-13 chỉ hỏi người chọn “${esc(EXPO.yes)}” ở Câu 2 (${c.awareBase} người); mẫu số của từng câu là số người đã trả lời câu đó. Câu 1 và Câu 10 được Admin mã hóa thủ công (1 = đúng, 0 = không); tỷ lệ chỉ tính trên các câu đã mã hóa.</p>
       <div class="kpis">
-        ${kpiRate('Unaided Awareness', c.unaided, 'Câu 1 nhắc đúng chiến dịch', true)}
-        ${kpiRate('Aided Awareness', c.aided, 'Câu 2 = Đã từng', true)}
-        ${kpi('Campaign Liking', fmt(c.likingMean) + '<small>/5</small>', `Câu 7 · n = ${c.preBase}`)}
-        ${kpi('Campaign Evaluation', fmt(c.evalMean) + '<small>/7</small>', `Trung bình CE1-CE6 · n = ${c.preBase}`)}
-        ${kpiRate('Message Recall', c.messageRecall, 'Câu 10 nhắc lại được thông điệp')}
-        ${kpiRate('Message Recognition', c.recognition, 'Câu 11 = Đã từng')}
-        ${kpiRate('Message Understanding', c.understanding, `Câu 12 chọn ${F.q12.best}`, true)}
-        ${kpi('Message Relevance', fmt(c.relevanceMean) + '<small>/5</small>', `Câu 13 · n = ${c.postBase}`)}
+        ${kpi('Unaided Awareness (Câu 1)', fmt(c.q1Coding.pct, '%'), `${c.q1Coding.yes}/${c.q1Coding.coded} câu đã mã hóa`, true)}
+        ${kpiRate('Aided Awareness (Câu 2)', { n: c.awareBase, base: c.base, pct: c.base ? Math.round((c.awareBase / c.base) * 10000) / 100 : null }, '', true)}
+        ${kpi('Message Recall (Câu 10)', fmt(c.q10Coding.pct, '%'), `${c.q10Coding.yes}/${c.q10Coding.coded} câu đã mã hóa`)}
+        ${kpiRate('Message Understanding (Câu 12)', c.understanding, `chọn ${F.q12.best}`, true)}
       </div>
-      <div class="grid2">
-        ${panel('Aided Awareness (Câu 2)', baseNote(c.base, 'người hợp lệ'), bars(c.awareness))}
-        ${panel('Unaided Awareness (Câu 1)', baseNote(c.base, 'người hợp lệ'), bars([
-          { label: 'Có ghi câu trả lời', n: c.unaidedWrote.n, pct: c.unaidedWrote.pct },
-          { label: 'Nhắc đúng chiến dịch', n: c.unaided.n, pct: c.unaided.pct, best: true }
-        ]) + `<p class="hint">“Nhắc đúng” = câu trả lời chứa một trong các từ khóa: ${esc(S.CAMPAIGN_KEYWORDS.join(', '))}. Nên đọc lại danh sách câu trả lời mở bên dưới để xác nhận.</p>`)}
-        ${panel('Exposure Channels (Câu 3)', pre + ' · chọn nhiều', bars(c.channels))}
-        ${panel('First Touchpoint (Câu 4)', pre, bars(c.firstChannel, { cls: () => 'alt' }))}
-        ${panel('Content Exposure (Câu 5)', pre + ' · chọn nhiều', bars(c.content))}
-        ${panel('Most Memorable Content (Câu 6)', pre, bars(c.memorable, { cls: () => 'alt' }))}
-        ${panel('Campaign Liking (Câu 7)', pre, bars(c.liking))}
-        ${panel('Campaign Evaluation CE1-CE6 (Câu 8)', pre + ' · thang 7', meanBars(c.evalItems.map((x) => ({ label: `${x.code}. ${x.text}`, mean: x.mean })), 7))}
-        ${panel('Message Recall (Câu 10)', pre, bars([
-          { label: 'Có ghi lại thông điệp', n: c.messageRecallWrote.n, pct: c.messageRecallWrote.pct },
-          { label: 'Nhắc lại được thông điệp', n: c.messageRecall.n, pct: c.messageRecall.pct, best: true }
-        ]) + '<p class="hint">“Nhắc lại được” = câu trả lời có cả “tính” và “ting”.</p>')}
-        ${panel('Message Recognition (Câu 11)', post, bars(c.recognitionDist))}
-        ${panel('Message Understanding (Câu 12)', post + ` · ${F.q12.best} là thông điệp của chiến dịch`, bars(c.understandingDist.map((x) => ({ ...x, label: `${x.v}. ${x.label}` }))))}
-        ${panel('Message Relevance (Câu 13)', post, bars(c.relevance))}
-      </div>
-      <h2 class="section-title">Open-ended Feedback</h2>
-      <div class="grid3">
-        ${panel('Câu 1 · Chiến dịch BNPL bạn nhớ', `${c.openEnded.q1.length} câu trả lời`, textList(c.openEnded.q1))}
-        ${panel('Câu 9 · Điều ấn tượng nhất', `${c.openEnded.q9.length} câu trả lời`, textList(c.openEnded.q9))}
-        ${panel('Câu 10 · Thông điệp / tagline nhớ được', `${c.openEnded.q10.length} câu trả lời`, textList(c.openEnded.q10))}
-      </div>`;
+      <div class="grid2">${c.questions.map((q) => questionPanel(q, c)).join('')}</div>`;
   }
 
+  /* D */
+  function roundCard(r) {
+    const tables = (r.tables || []).map((t) => `<div class="sc-table">${t.title ? `<b>${esc(t.title)}</b>` : ''}<table><thead><tr>${t.head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${t.rows.map((row) => `<tr>${row.map((x) => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`).join('');
+    return `<div class="panel wide"><h3>Round ${r.round} · ${esc(r.title)} <small class="muted">${esc(r.factor)} · ${esc(r.measure)}</small></h3>
+      <details class="scenario"><summary>Xem tình huống</summary>${r.context.map((p) => `<p>${esc(p)}</p>`).join('')}${tables}${r.note ? `<p class="hint">${esc(r.note)}</p>` : ''}</details>
+      <p class="q-label">${esc(r.code)}. ${esc(r.label)}</p>
+      <div class="p-sub">${baseNote(r.base, 'người hợp lệ đã trả lời')} · Đáp án đúng: <b>${esc(r.best)}</b> (thanh xanh)</div>
+      ${bars(r.options.map((x) => ({ ...x, label: `${x.v}. ${x.label}` })))}</div>`;
+  }
   function renderDecision() {
     const d = summary.decision;
-    const main = baseNote(d.base, 'người hợp lệ hoàn thành 4 Round chính');
-    const fin = baseNote(d.finalBase, 'người hợp lệ hoàn thành Final Round');
+    const base = baseNote(d.base, 'người hợp lệ hoàn thành DC1-DC4');
     $('[data-panel="decision"]').innerHTML = `
-      <div class="headline one"><div class="hcard pink"><div class="h-label">Chỉ số trọng tâm 01 · Full 4-Factor Consideration Rate</div>
-        <div class="h-value">${fmt(d.full.pct, '%')}</div>
-        <div class="h-sub"><b>${d.full.n}</b> người đạt 4/4 yếu tố / <b>${d.full.base}</b> người hoàn thành 4 Round chính</div></div></div>
-      <p class="section-note">Decision Score, Calculation Score và Integrated Score được tính và phân tích độc lập, không cộng chung.</p>
+      <h2 class="section-title">D1 · Tổng quan Decision Check</h2>
       <div class="kpis">
-        ${d.factors.map((f) => kpiRate(`${f.name} · DC${f.round}`, f, '')).join('')}
-        ${kpi('Average Decision Score', fmt(d.mean) + '<small>/4</small>', main, true)}
-        ${kpi('Calculation Score', fmt(d.calcMean) + '<small>/3</small>', 'Trung bình DC2B + DC3B + DC4B')}
-        ${kpi('Integrated Score', fmt(d.integratedMean) + '<small>/4</small>', fin)}
+        ${d.factors.map((f) => kpiRate(`${f.code} · ${f.name}`, f, 'trả lời đúng')).join('')}
+        ${kpi('Decision Check Score trung bình', fmt(d.mean) + '<small>/4</small>', `SD ${fmt(d.sd)} · ${base}`, true)}
+        ${kpiRate('Đạt 4/4', d.perfect, '', true)}
+        ${kpiRate('Đạt từ 3/4', d.atLeast3, '')}
       </div>
       <div class="grid2">
-        ${panel('Decision Score Distribution', main, cols(d.distribution, (x) => `${x.score}/4`))}
-        ${panel('Tỷ lệ chọn phương án mục tiêu theo yếu tố', main, bars(d.factors.map((f) => ({ label: `DC${f.round} · ${f.name}`, n: f.n, pct: f.pct, best: true })), { max: 100 }))}
-        ${panel('Calculation Accuracy', main, bars(d.calcAccuracy.map((x) => ({ ...x, best: true })), { max: 100 }))}
-        ${panel('Calculation Score Distribution', main, cols(d.calcDistribution, (x) => `${x.score}/3`))}
+        ${panel('Phân bố Decision Check Score', base, cols(d.distribution, (x) => `${x.score}/4`))}
+        ${panel('Tỷ lệ trả lời đúng theo yếu tố', 'Mẫu số: người đã trả lời câu đó', bars(d.factors.map((f) => ({ label: `${f.code} · ${f.name}`, n: f.n, pct: f.pct, best: true })), { max: 100, right: (x) => `${x.n} <small>(${fmt(x.pct, '%')})</small>` }))}
       </div>
-      <h2 class="section-title">Answer Distribution</h2>
-      <p class="section-note">Mã phương án gốc (thứ tự hiển thị được đảo ngẫu nhiên cho từng người). Thanh xanh là phương án mục tiêu.</p>
-      <div class="grid2">${d.answers.map((r) => r.questions.map((q) => panel(`Round ${r.round} · ${q.key.toUpperCase()}`, `${r.title} · ${main}`, `<p class="q-label">${esc(q.label)}</p>` + bars(q.options.map((x) => ({ ...x, label: `${x.v}. ${x.label}` }))))).join('')).join('')}</div>
-      <h2 class="section-title">Final Round</h2>
-      <div class="grid2">
-        ${panel('Final Decision (DC5A)', fin, bars(d.finalDecision.map((x) => ({ ...x, label: `${x.v}. ${x.label}` })), { cls: () => 'alt' }))}
-        ${panel('Integrated Score Distribution', fin, cols(d.integratedDistribution, (x) => `${x.score}/4`))}
-        ${panel('Integrated Factor Selection (DC5C)', fin + ' · chọn nhiều · thanh xanh = yếu tố được tính điểm', bars(d.factorSelection))}
-        ${panel('Decision Reason (DC5B)', `${d.reasons.length} câu trả lời`, textList(d.reasons))}
-      </div>
-      <div class="panel" style="margin-top:16px">
-        <h3>So sánh theo mức độ tiếp cận chiến dịch</h3>
-        <div class="table-wrap"><table class="table cmp">
-          <thead><tr><th>Nhóm</th><th class="num">n (4 Round)</th><th class="num">Avg. Decision Score</th><th class="num">Full 4/4</th><th class="num">n (INT)</th><th class="num">Avg. INT_Mean</th></tr></thead>
-          <tbody>${d.byExposure.map((g) => `<tr><td>${esc(g.label)}</td><td class="num">${g.n}</td><td class="num">${fmt(g.decisionMean)}</td><td class="num">${fmt(g.fullRate, '%')}</td><td class="num">${g.intN}</td><td class="num">${fmt(g.intMean)}</td></tr>`).join('')}</tbody>
-        </table></div>
-      </div>`;
+      <h2 class="section-title">D2 · Phân bố phương án từng Round</h2>
+      <div class="grid2">${d.rounds.map(roundCard).join('')}</div>`;
   }
 
+  /* E */
+  function renderFinal() {
+    const e = summary.final;
+    const base = baseNote(e.base, 'người hợp lệ đã trả lời DC5.1');
+    const lab = (x) => ({ ...x, label: `${x.v}. ${x.label}` });
+    $('[data-panel="final"]').innerHTML = `
+      <h2 class="section-title">E1 · DC5.1 – Thông tin được xem xét</h2>
+      <p class="section-note">${esc(e.label)} · Không giới hạn số phương án; người tham gia không được báo trước có 4 yếu tố trọng tâm.</p>
+      <div class="kpis">
+        ${kpiRate('Full 4-Factor Selection', e.full, 'chọn đủ F01, F03, F05, F07', true)}
+        ${kpi('Số yếu tố trọng tâm trung bình', fmt(e.factorMean) + '<small>/4</small>', base)}
+        ${kpiRate('Chọn tất cả (F01-F08)', e.selectAll, 'Select_All')}
+      </div>
+      <div class="grid2">
+        ${panel('Yếu tố trọng tâm', base, bars(e.core.map((x) => ({ ...lab(x), best: true }))))}
+        ${panel('Thông tin bổ trợ & “Tôi chưa xác định được”', base, bars(e.supporting.concat(e.unsure).map(lab), { cls: () => 'alt' }))}
+        ${panel('Phân bố số yếu tố trọng tâm được chọn (Factor_Count)', base, cols(e.factorCount, (x) => `${x.score}/4`))}
+      </div>
+      <h2 class="section-title">E2 · DC5.2 – Quyết định mua</h2>
+      ${panel('DC5.2', `${baseNote(e.decision.base, 'người hợp lệ đã trả lời')} · không tính điểm`, `<p class="q-label">${esc(e.decision.label)}</p>` + bars(e.decision.options.map(lab), { cls: () => 'alt' }))}`;
+  }
+
+  /* F */
   function renderIntention() {
     const t = summary.intention;
-    const base = baseNote(t.base, 'người hợp lệ hoàn thành Intention Check');
+    const b = t.baseline;
+    const base = baseNote(t.base, 'người hợp lệ hoàn thành INT1-INT3');
+    const diff = (x) => (x === null ? 'N/A' : (x > 0 ? '+' : '') + fmt(x));
+    const rows = t.items.map((it) => [`${it.code}`, it.n, fmt(it.mean), fmt(it.sd), fmt(it.baseline), diff(it.diff)])
+      .concat([[`<b>Overall (INT_Mean)</b>`, t.overall.n, `<b>${fmt(t.overall.mean)}</b>`, fmt(t.overall.sd), fmt(t.overall.baseline), `<b>${diff(t.overall.diff)}</b>`]]);
+    const form = isAdmin() ? `<form class="baseline" id="baselineForm">
+        ${['int1', 'int2', 'int3', 'overall'].map((k) => `<label>${k === 'overall' ? 'Overall' : k.toUpperCase()}<input type="number" step="0.01" min="1" max="7" name="${k}" value="${b[k] ?? ''}"></label>`).join('')}
+        <label>Cỡ mẫu Baseline<input type="number" min="0" step="1" name="n" value="${b.n ?? ''}"></label>
+        <button class="btn primary" type="submit">Lưu Baseline</button></form>` : '';
     $('[data-panel="intention"]').innerHTML = `
-      <div class="headline one"><div class="hcard mint"><div class="h-label">Chỉ số trọng tâm 02 · Overall Intention Mean</div>
-        <div class="h-value">${fmt(t.mean)}<small>/7</small></div>
-        <div class="h-sub">Tổng INT_Mean / ${t.base} người hoàn thành Intention Check</div></div></div>
-      <div class="kpis">
-        ${t.items.map((it) => kpi(`${it.code} Mean`, fmt(it.mean) + '<small>/7</small>', base)).join('')}
-        ${kpiRate('Positive Intention Rate', t.positive, `INT_Mean ≥ ${t.positiveMin}`, true)}
-        ${kpiRate('Strong Intention Rate', t.strong, `INT_Mean ≥ ${t.strongMin}`, true)}
-        ${kpi('Total Valid Responses', t.base, 'Phản hồi Intention hợp lệ')}
-      </div>
-      ${panel('Điểm trung bình từng biến', base, meanBars(t.items.map((it) => ({ label: `${it.code}. ${it.text}`, mean: it.mean })), 7))}
-      <h2 class="section-title">Response Distribution</h2>
-      <div class="grid3">${t.items.map((it) => panel(it.code, it.text, cols(it.dist.map((x) => ({ ...x, score: x.v })), (x) => x.score))).join('')}</div>
-      <p class="section-note">1 = Hoàn toàn không đồng ý · 2 = Không đồng ý · 3 = Hơi không đồng ý · 4 = Trung lập · 5 = Hơi đồng ý · 6 = Đồng ý · 7 = Hoàn toàn đồng ý</p>`;
+      <div class="headline one"><div class="hcard mint"><div class="h-label">Overall Intention Mean</div>
+        <div class="h-value">${fmt(t.overall.mean)}<small>/7</small></div>
+        <div class="h-sub">SD ${fmt(t.overall.sd)} · ${base}</div></div></div>
+      ${panel('Điểm trung bình từng biến', base, meanBars(t.items.map((it) => ({ label: `${it.code}. ${it.text}`, ...it })), 7))}
+      ${panel('So sánh với Baseline (nghiên cứu ban đầu)', b.n ? `Baseline n = ${b.n}` : 'Nhập kết quả Baseline để so sánh', table(['Biến', 'n', 'Trung bình', 'SD', 'Baseline', 'Chênh lệch'], rows) + form)}
+      <h2 class="section-title">Phân bố 1-7</h2>
+      <div class="grid3">${t.items.map((it) => panel(it.code, it.text, cols(it.dist.map((x) => ({ ...x, score: x.v })), (x) => x.score))).join('')}
+        ${panel('INT_Mean', 'Phân bố điểm trung bình theo khoảng', cols(t.overallDist, (x) => x.v))}</div>
+      <p class="section-note">1 = Hoàn toàn không đồng ý · 4 = Trung lập · 7 = Hoàn toàn đồng ý. Khoảng INT_Mean: 1 = [1; 2), 2 = [2; 3) ... 7 = đúng 7.</p>`;
+    const f = $('#baselineForm');
+    if (f) f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = Object.fromEntries(new FormData(f));
+      try { await post('/api/admin/baseline', body); loadSummary(); } catch (ex) { if (ex.message !== 'unauth') alert(ex.message); }
+    });
   }
 
-  function renderFeedback() {
-    const w = summary.feedback;
-    $('[data-panel="feedback"]').innerHTML = `
-      <h2 class="section-title">Website Feedback</h2>
+  /* G */
+  function renderCompare() {
+    const g = summary.comparisons;
+    const head = ['Nhóm', 'n', 'n DC1-4', 'Decision Score TB', '% đạt 4/4', 'n DC5.1', '% chọn đủ 4 yếu tố', 'n INT', 'INT_Mean TB'];
+    const row = (x) => [esc(x.label), x.n, x.dcN, fmt(x.dcMean), fmt(x.perfect, '%'), x.fsN, fmt(x.fullSelection, '%'), x.intN, fmt(x.intMean)];
+    $('[data-panel="compare"]').innerHTML = `
+      <h2 class="section-title">So sánh</h2>
+      <p class="section-note">Mỗi chỉ số dùng mẫu số riêng (số người trong nhóm đã trả lời đủ phần tương ứng).</p>
+      ${panel('G1 · Theo mức độ tiếp cận chiến dịch (Câu 2)', '', table(head, g.byExposure.map(row)))}
+      ${panel('G2 · Chọn đủ 4 yếu tố vs. chưa chọn đủ (DC5.1)', '', table(head, g.bySelection.map(row)))}
+      ${panel('G3 · Theo Decision Check Score', 'Tỷ lệ chọn đủ 4 yếu tố ở Final Round theo điểm DC1-DC4', table(head, g.byScore.map(row))
+        + bars(g.byScore.map((x) => ({ label: x.label, n: x.fsN, pct: x.fullSelection, best: true })), { max: 100, right: (x) => `${fmt(x.pct, '%')} <small>(n ${x.n})</small>` }))}`;
+  }
+
+  /* H */
+  function renderWebsite() {
+    const w = summary.website;
+    $('[data-panel="website"]').innerHTML = `
+      <h2 class="section-title">Website</h2>
       <div class="kpis">
-        ${kpi('Điểm hài lòng trung bình', fmt(w.mean) + '<small>/5</small>', baseNote(w.base, 'người trả lời WF1'), true)}
-        ${kpi('Thời gian hoàn thành trung bình', dur(w.avgSeconds), `Trung vị: ${dur(w.medianSeconds)} · n = ${w.durationBase}`)}
+        ${kpi('WF1 · Mức độ hài lòng', fmt(w.wf1.mean) + '<small>/5</small>', `SD ${fmt(w.wf1.sd)} · n = ${w.wf1.base}`, true)}
+        ${kpi('Thời gian hoàn thành TB', dur(w.avgSeconds), `Trung vị ${dur(w.medianSeconds)} · n = ${w.durationBase}`)}
+        ${kpiRate('Tỷ lệ bỏ dở', { n: w.dropped, base: w.dropBase, pct: w.dropRate }, `không tính ${w.active} người đang làm`)}
+        ${kpiRate('Bấm Chia sẻ website', w.share, 'trên người hợp lệ')}
+        ${kpiRate('Bấm Về Fanpage', w.fanpage, 'trên người hợp lệ')}
         ${kpi('Số góp ý (WF2)', w.comments.length, '')}
       </div>
       <div class="grid2">
-        ${panel('Mức độ hài lòng (WF1)', baseNote(w.base, 'người'), bars(w.dist))}
-        ${panel('Tỷ lệ bỏ dở theo màn hình / Round', `Màn hình cuối cùng của người hợp lệ chưa hoàn thành · tỷ lệ trên ${w.dropBase} người hợp lệ`,
-          bars(w.dropOff.map((x) => ({ label: STEP_LABEL[x.step] || x.step, n: x.n, pct: x.pct })), { cls: () => 'alt' }))}
+        ${panel('WF1 · Mức độ hài lòng', baseNote(w.wf1.base, 'người hoàn thành đã trả lời'), bars(w.wf1.dist))}
+        ${panel('Thời gian từng Round (trung bình)', 'Từ lúc bắt đầu Round đến lúc xác nhận', bars(w.rounds.map((r) => ({ label: r.label, n: r.n, sec: r.avgSeconds })), { value: (x) => x.sec || 0, right: (x) => `${dur(x.sec)} <small>(n ${x.n})</small>` }))}
+        ${panel('Màn hình bỏ dở (Drop-off)', `${w.dropped} người hợp lệ bỏ dở · không tính người đang thực hiện`, bars(w.dropOff.map((x) => ({ label: STEP_LABEL[x.step] || x.step, n: x.n, pct: x.pct })), { cls: () => 'alt' }))}
+        ${panel('Nguồn truy cập', 'Tất cả lượt bắt đầu (trừ dữ liệu thử nghiệm)', bars(w.sources))}
       </div>
-      ${panel('Góp ý của người tham gia (WF2)', `${w.comments.length} góp ý`, textList(w.comments))}`;
+      ${panel('WF2 · Góp ý', `${w.comments.length} góp ý`, textList(w.comments))}`;
   }
 
-  /* ---------------- Bộ lọc ---------------- */
-  const sel = $('#filters [name="exposure"]');
-  F.q2.options.forEach((o) => sel.insertAdjacentHTML('beforeend', `<option value="${esc(o.v)}">${esc(o.l)}</option>`));
+  /* ---------------- I. Bộ lọc ---------------- */
+  const addOpts = (name, list) => { const s = $(`#filters [name="${name}"]`); list.forEach((o) => s.insertAdjacentHTML('beforeend', `<option value="${esc(o.v)}">${esc(o.l)}</option>`)); };
+  addOpts('exposure', F.q2.options);
+  addOpts('channel', F.q3.options.filter((o) => o.v !== 'dontremember'));
+  addOpts('content', F.q5.options.filter((o) => o.v !== 'dontremember'));
+  addOpts('validity', S.VALIDITY);
   const filterQuery = () => new URLSearchParams(Array.from(new FormData($('#filters'))).filter(([, v]) => v)).toString();
   let filterTimer;
   function onFilter() { clearTimeout(filterTimer); filterTimer = setTimeout(() => { page = 1; loadSummary(); if (!$('[data-panel="data"]').hidden) loadRows(); }, 300); }
   $('#filters').addEventListener('input', onFilter);
   $('#filters').addEventListener('reset', () => setTimeout(onFilter));
+
+  // Mã hóa thủ công ngay trong danh sách câu trả lời mở
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-code]');
+    if (!b) return;
+    b.disabled = true;
+    try {
+      await post('/api/admin/responses/' + b.dataset.code, { coding: { [b.dataset.key]: b.dataset.v === '' ? null : Number(b.dataset.v) } });
+      await loadSummary();
+    } catch (ex) { if (ex.message !== 'unauth') alert(ex.message); b.disabled = false; }
+  });
 
   /* ---------------- Dữ liệu từng phản hồi ---------------- */
   const optLabel = (key, v) => { if (v === null || v === undefined) return '–'; const o = F[key].options.find((x) => String(x.v) === String(v)); return o ? o.l : v; };
@@ -282,10 +343,12 @@
     $('#rows').innerHTML = data.items.length ? data.items.map((r) => `<tr>
         <td class="mono">${esc(r.id.slice(0, 8))}…</td>
         <td><span class="badge ${r.status}">${STATUS[r.status]}</span></td>
+        <td><span class="vbadge ${esc(r.validity || '')}">${esc(VALIDITY[r.validity] || '–')}</span></td>
         <td>${esc(r.startedAt)}</td><td>${esc(r.completedAt || '–')}</td>
         <td>${esc(r.source || '–')}</td><td>${esc(EXPO[r.exposure] || '–')}</td>
         <td class="num">${r.eligible === 1 ? r.rounds + '/5' : '–'}</td>
-        <td class="num">${fmt(r.decision)}</td><td class="num">${fmt(r.calculation)}</td><td class="num">${fmt(r.integrated)}</td><td class="num">${fmt(r.intMean)}</td>
+        <td class="num">${r.decision === null ? '–' : r.decision + '/4'}</td><td class="num">${r.factorCount === null ? '–' : r.factorCount + '/4'}</td>
+        <td class="num">${r.intMean === null ? '–' : fmt(r.intMean)}</td>
         <td><button class="btn" type="button" data-view="${esc(r.id)}">Xem</button></td></tr>`).join('')
       : '<tr><td colspan="12" class="empty">Không có phản hồi nào.</td></tr>';
     const pages = Math.max(1, Math.ceil(data.total / data.pageSize));
@@ -298,7 +361,7 @@
     const label = b.textContent;
     b.disabled = true; b.textContent = 'Đang đồng bộ...';
     try {
-      const r = await api('/api/admin/sheets-sync', { method: 'POST', body: '{}' });
+      const r = await post('/api/admin/sheets-sync');
       alert(`Đã đồng bộ ${r.total} phản hồi sang Google Sheet (thêm mới ${r.added}, cập nhật ${r.updated}).`);
     } catch (ex) {
       if (ex.message !== 'unauth') alert('Đồng bộ chưa được: ' + ex.message);
@@ -323,11 +386,9 @@
   });
 
   /* ---------------- Ngăn chi tiết ---------------- */
-  $('#rows').addEventListener('click', async (e) => {
-    const b = e.target.closest('[data-view]');
-    if (!b) return;
+  async function openDetail(id) {
     let r;
-    try { r = await api('/api/admin/responses/' + encodeURIComponent(b.dataset.view)); } catch (_) { return; }
+    try { r = await api('/api/admin/responses/' + encodeURIComponent(id)); } catch (_) { return; }
     const a = r.answers;
     const d = r.derived;
     const item = (k, v) => `<div><dt>${esc(k)}</dt><dd>${esc(v === undefined || v === null || v === '' ? '–' : v)}</dd></div>`;
@@ -335,33 +396,55 @@
       const f = F[key]; const v = a[key];
       let text;
       if (v === undefined) text = '–';
-      else if (f.type === 'multi') text = v.map((x) => optLabel(key, x)).join('; ');
+      else if (f.type === 'multi') text = v.map((x) => (/^F\d\d$/.test(x) ? x + '. ' : '') + optLabel(key, x)).join('; ');
       else if (f.type === 'text') text = v;
       else text = (f.type === 'single' && /^[A-E]$/.test(String(v)) ? v + '. ' : '') + optLabel(key, v);
       if (f.score && v !== undefined) text += `  (điểm: ${d[key + '_score']})`;
       return item((prefix ? prefix + ' ' : '') + f.label, text);
     };
-    let html = `<dl class="kv">${item('Response ID', r.id)}${item('Trạng thái', STATUS[r.status])}${item('Bắt đầu', r.startedAt)}${item('Hoàn thành', r.completedAt)}${item('Nguồn truy cập', r.source)}${item('Màn hình cuối', STEP_LABEL[r.last_step] || r.last_step)}${item('Round đã hoàn thành', r.eligible === 1 ? `${d.rounds_completed}/5` : '–')}</dl>`;
+    const coding = r.coding || {};
+    const codeSel = (key, label, sug) => `<label>${esc(label)} <small class="muted">${sug === 1 ? '(gợi ý từ khóa: 1)' : sug === 0 ? '(gợi ý từ khóa: 0)' : ''}</small><select name="${key}" ${a[key] ? '' : 'disabled'}>
+        <option value="">Chưa mã hóa</option><option value="1" ${coding[key] === 1 ? 'selected' : ''}>1 · Đúng</option><option value="0" ${coding[key] === 0 ? 'selected' : ''}>0 · Không đúng</option></select></label>`;
+    let html = isAdmin() ? `<form class="admin-edit" id="editForm" data-id="${esc(r.id)}">
+        <label>Trạng thái dữ liệu<select name="validity"><option value="">Tự động (${esc(VALIDITY[r.eligible === 1 ? 'valid' : r.eligible === 0 ? 'invalid' : ''] || 'chưa sàng lọc')})</option>${S.VALIDITY.map((v) => `<option value="${v.v}" ${r.validity === v.v ? 'selected' : ''}>${esc(v.l)}</option>`).join('')}</select></label>
+        ${codeSel('q1', 'Mã hóa Câu 1', d.q1_suggest)}${codeSel('q10', 'Mã hóa Câu 10', d.q10_suggest)}
+        <button class="btn primary" type="submit">Lưu</button><span class="muted small" id="editMsg"></span></form>` : '';
+    html += `<dl class="kv">${item('Response ID', r.id)}${item('Phiên bản', r.survey_version || 'v1')}${item('Trạng thái', STATUS[r.status])}${item('Trạng thái dữ liệu', VALIDITY[r.validityNow] || '–')}${item('Bắt đầu', r.startedAt)}${item('Tương tác gần nhất', r.updatedAt)}${item('Hoàn thành', r.completedAt)}${item('Nguồn truy cập', r.source)}${item('Màn hình cuối', STEP_LABEL[r.last_step] || r.last_step)}${item('Round đã hoàn thành', r.eligible === 1 ? `${d.rounds_completed}/5` : '–')}${item('Bấm Chia sẻ / Fanpage', `${r.events && r.events.share ? 'Có' : 'Không'} / ${r.events && r.events.fanpage ? 'Có' : 'Không'}`)}</dl>`;
     html += `<div class="kv-group">Sàng lọc</div><dl class="kv">${ans('age', 'S1.')}${ans('location', 'S2.')}${ans('bnpl', 'S3.')}</dl>`;
-    html += `<div class="kv-group">Campaign Evaluation</div><dl class="kv">${ans('q1', 'Câu 1.')}${ans('q2', 'Câu 2.')}`;
+    html += `<div class="kv-group">Campaign Evaluation</div><dl class="kv">${ans('q1', 'Câu 1.')}${item('Câu 1 mã hóa', coding.q1 ?? 'Chưa mã hóa')}${ans('q2', 'Câu 2.')}`;
     if (a.q2 === 'yes') {
       html += ['q3', 'q4', 'q5', 'q6', 'q7'].map((k) => ans(k, 'Câu ' + k.slice(1) + '.')).join('');
       html += S.EVAL_ITEMS.map((t, i) => item(`CE${i + 1}. ${t}`, a.q8 && a.q8[i + 1] ? `${a.q8[i + 1]} – ${S.LIKERT7[a.q8[i + 1] - 1]}` : '–')).join('');
       html += item('CE Mean', fmt(d.eval_mean));
-      html += ['q9', 'q10', 'q11', 'q12', 'q13'].map((k) => ans(k, 'Câu ' + k.slice(1) + '.')).join('');
-    } else html += item('Ghi chú', 'Chưa tiếp cận / không nhớ chiến dịch – bỏ qua Câu 3-13');
+      html += ['q9', 'q10'].map((k) => ans(k, 'Câu ' + k.slice(1) + '.')).join('') + item('Câu 10 mã hóa', coding.q10 ?? 'Chưa mã hóa');
+      html += ['q11', 'q12', 'q13'].map((k) => ans(k, 'Câu ' + k.slice(1) + '.')).join('');
+    } else html += item('Ghi chú', 'Chưa từng / không chắc đã tiếp cận chiến dịch – bỏ qua Câu 3-13');
     html += '</dl>';
     S.ROUNDS.forEach((rd) => {
-      html += `<div class="kv-group">${rd.final ? 'Final Round' : 'Round ' + rd.num} · ${esc(rd.title)}</div><dl class="kv">${rd.questions.map((k) => ans(k, k.toUpperCase() + '.')).join('')}</dl>`;
+      const sec = d.round_seconds && d.round_seconds[rd.key];
+      html += `<div class="kv-group">${rd.final ? 'Final Round' : 'Round ' + rd.num} · ${esc(rd.title)}${sec !== null && sec !== undefined ? ` <small>(${dur(sec)})</small>` : ''}</div><dl class="kv">${rd.questions.map((k) => ans(k, (F[k].code || k.toUpperCase()) + '.')).join('')}</dl>`;
     });
-    html += `<div class="kv-group">Điểm Decision Check</div><dl class="kv">${item('Decision Score (0-4)', d.decision_score)}${item('Calculation Score (0-3)', d.calculation_score)}${item('Integrated Score (0-4)', d.integrated_score)}</dl>`;
+    html += `<div class="kv-group">Chỉ số Decision Check</div><dl class="kv">${item('Decision Check Score (0-4)', d.decision_score)}${item('Factor_Count (0-4)', d.factor_count)}${item('Full_4_Factor_Selection', d.full_selection)}${item('Select_All', d.select_all)}</dl>`;
     html += '<div class="kv-group">Intention Check</div><dl class="kv">';
     html += S.INT_ITEMS.map((it) => item(`${it.code}. ${it.l}`, a[it.key] ? `${a[it.key]} – ${S.LIKERT7[a[it.key] - 1]}` : '–')).join('');
-    html += item('INT_Mean', fmt(d.int_mean));
+    html += item('INT_Mean', d.int_mean === null ? null : fmt(d.int_mean));
     html += `</dl><div class="kv-group">Website Feedback</div><dl class="kv">${ans('wf1', 'WF1.')}${ans('wf2', 'WF2.')}</dl>`;
     $('#drawerContent').innerHTML = html;
     $('#drawer').hidden = false;
-  });
+    const f = $('#editForm');
+    if (f) f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(f);
+      const body = { validity: fd.get('validity') || null, coding: {} };
+      ['q1', 'q10'].forEach((k) => { if (a[k]) body.coding[k] = fd.get(k) === '' ? null : Number(fd.get(k)); });
+      try {
+        await post('/api/admin/responses/' + f.dataset.id, body);
+        $('#editMsg').textContent = 'Đã lưu.';
+        loadSummary(); loadRows();
+      } catch (ex) { if (ex.message !== 'unauth') $('#editMsg').textContent = ex.message; }
+    });
+  }
+  $('#rows').addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (b) openDetail(b.dataset.view); });
   $('#drawer').addEventListener('click', (e) => { if (e.target.closest('[data-close]')) $('#drawer').hidden = true; });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#drawer').hidden = true; });
 

@@ -80,20 +80,21 @@ Introduction → Quyền riêng tư (phải đồng ý) → Screening → Campai
 - Câu 2 chọn “Chưa từng” hoặc “Không chắc/Không nhớ” → bỏ qua Câu 3-13, sang thẳng Decision Check (vẫn làm Decision Check và Intention Check).
 - Câu 11-13 (nhận diện và hiểu thông điệp) hỏi **sau** Intention Check để không gợi ý đáp án trước các tình huống.
 - Câu 4 và Câu 6 chỉ hiện các phương án đã chọn ở Câu 3 và Câu 5.
-- Decision Check: phương án được đảo thứ tự ngẫu nhiên cho từng người (“Tôi không chắc” luôn ở cuối), chấm theo mã phương án gốc. Bấm xác nhận là Round bị khóa (server giữ lựa chọn đầu tiên, không sửa được). Không hiện đáp án/điểm giữa các Round; kết quả chỉ hiện ở cuối.
-- **Decision Score** = DC1 + DC2 + DC3 + DC4 (0-4). **Calculation Score** = DC2B + DC3B + DC4B (0-3). **Integrated Score** = tổng điểm các yếu tố chọn ở DC5C (0-4). Ba điểm lưu và phân tích riêng, không cộng chung. Điểm do server tự tính.
+- Decision Check (bảng hỏi v2): Round 1-4 mỗi Round một câu DC1-DC4, phương án A-E cố định thứ tự (E = “Tôi không chắc chắn”); đáp án đúng DC1 B, DC2 C, DC3 C, DC4 A. Bấm xác nhận là Round bị khóa (server giữ lựa chọn đầu tiên). Không hiện đáp án/điểm giữa các Round; kết quả chỉ hiện ở cuối.
+- Final Round: DC5.1 chọn nhiều, không giới hạn (F01-F09; F09 “Tôi chưa xác định được” loại trừ các phương án khác); yếu tố trọng tâm F01, F03, F05, F07 không được báo trước. DC5.2 là quyết định mua, không tính điểm.
+- **Decision Check Score** = DC1 + DC2 + DC3 + DC4 (0-4). **Factor_Count** = số yếu tố trọng tâm được chọn ở DC5.1 (0-4); **Full_4_Factor_Selection** = 1 nếu chọn đủ 4; **Select_All** = 1 nếu chọn cả F01-F08. Điểm do server tự tính.
 - Phản hồi được đánh dấu **Completed** khi xong câu bắt buộc cuối cùng (Intention Check, hoặc Câu 13 với người đã tiếp cận). WF1/WF2 lưu khi bấm KẾT THÚC. Gửi lặp lại không tạo bản ghi trùng.
 - Tự động lưu sau mỗi màn hình/Round, đồng thời lưu trên trình duyệt nên tải lại trang không mất dữ liệu.
 
 ## Định nghĩa chỉ số trên Dashboard
 
-Mỗi nhóm chỉ số chỉ dùng phản hồi **hợp lệ** đã hoàn thành module tương ứng (cỡ mẫu n hiển thị cạnh từng chỉ số). Câu bị bỏ qua theo logic không tính là 0. Bộ lọc áp dụng cho mọi tab.
+Chỉ tính phản hồi **hợp lệ**: đạt sàng lọc và không bị Admin đánh dấu *Không hợp lệ* / *Dữ liệu thử nghiệm* (mở chi tiết phản hồi để đổi trạng thái). Mặc định chỉ tính phiên bản khảo sát hiện tại (`SURVEY_VERSION`); dữ liệu cũ nằm ở phiên bản `v1`. Câu bị bỏ qua hoặc chưa trả lời không tính vào mẫu số. Không có dữ liệu hiển thị N/A; số liệu làm tròn 2 chữ số thập phân.
 
-- **Full 4-Factor Consideration Rate** = số người đạt 4/4 / số người hoàn thành 4 Round chính.
-- **Overall Intention Mean** = tổng INT_Mean / số người hoàn thành Intention Check. INT_Mean = (INT1 + INT2 + INT3) / 3. **Positive** ≥ 5, **Strong** ≥ 6.
-- **Unaided Awareness**: Câu 1 có nhắc đến chiến dịch (so khớp từ khóa `CAMPAIGN_KEYWORDS`, nên đọc lại câu trả lời mở để xác nhận). **Aided Awareness**: Câu 2 = “Đã từng”.
-- **Message Recall**: Câu 10 nhắc lại được thông điệp (có cả “tính” và “ting”). **Message Recognition**: Câu 11 = “Đã từng”. **Message Understanding**: Câu 12 chọn B.
-- KPI: **400 Tool Completions** (hoàn thành toàn bộ) và **200 Full Decision Check Participants** (hoàn thành cả 5 Round); đổi mục tiêu ở `KPI` trong file cấu hình.
+- **Full 4-Factor Selection Rate** = số người chọn đủ F01, F03, F05, F07 / số người hợp lệ đã trả lời DC5.1.
+- **Overall Intention Mean** = trung bình INT_Mean (kèm SD) của người hợp lệ trả lời đủ INT1-INT3. INT_Mean = (INT1 + INT2 + INT3) / 3. Nhập kết quả Baseline ở tab Intention để so sánh.
+- KPI: **Decision Check Participants ≥ 400** (người đủ điều kiện đã bắt đầu Round 1) và **Full Decision Check Participants ≥ 200** (hoàn thành DC1-DC4, DC5.1, DC5.2); đổi mục tiêu ở `KPI` trong file cấu hình.
+- **Unaided Awareness** (Câu 1) và **Message Recall** (Câu 10) do Admin mã hóa thủ công (1/0) ngay trong tab Campaign; tỷ lệ chỉ tính trên câu đã mã hóa. Hệ thống gợi ý theo từ khóa `CAMPAIGN_KEYWORDS` / `MESSAGE_KEYWORDS`.
+- Drop-off không tính người đang thực hiện (có hoạt động trong `ACTIVE_MINUTES` = 30 phút gần nhất).
 
 ## Xuất dữ liệu
 
