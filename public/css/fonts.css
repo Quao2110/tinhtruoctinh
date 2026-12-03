@@ -8,5 +8,5 @@
  * font-weight 100 900: mỗi font chỉ có một độ đậm, khai báo vậy để trình duyệt không tự "tô đậm giả" làm nhòe nét.
  */
 /* @font-face { font-family: 'SVN-Whimsy'; src: url('../assets/fonts/SVN-Whimsy.woff2') format('woff2'); font-weight: 100 900; font-display: swap; } */
-@font-face { font-family: 'Kien-Bestoom'; src: url('../assets/fonts/Kien-Bestoom-Regular.woff2') format('woff2'); font-weight: 100 900; font-display: swap; size-adjust: 135%; }
-@font-face { font-family: 'iCel Stabile'; src: url('../assets/fonts/iCel-Stabile.woff2') format('woff2'); font-weight: 100 900; font-display: swap; size-adjust: 118%; }
+@font-face { font-family: 'Kien-Bestoom'; src: url('../assets/fonts/Kien-Bestoom-Regular.woff2') format('woff2'); font-weight: 100 900; font-display: swap; size-adjust: 165%; }
+@font-face { font-family: 'iCel Stabile'; src: url('../assets/fonts/iCel-Stabile.woff2') format('woff2'); font-weight: 100 900; font-display: swap; size-adjust: 135%; }
