@@ -624,10 +624,63 @@
     else if (name === 'fanpage' && state.completed) saveWith('feedback').catch(() => {}); // vẫn mở link bình thường
   });
   // Chạm vào nhân vật: nhảy lên một cái
+  /* ---------------- Nhân vật nhảy múa ----------------
+   * Sau khi vào màn xong, nhân vật được gắn .ready (nhún nhẹ). Cứ vài giây, vài nhân vật đang hiện
+   * được chọn ngẫu nhiên một điệu (.mv-*) khác điệu trước đó; dàn nhân vật ở màn giới thiệu thỉnh thoảng
+   * nhảy "sóng" lần lượt từ trái sang phải. Chạm vào nhân vật cũng làm nhân vật nhảy một điệu. */
+  const MOVES = ['hop', 'spin', 'wiggle', 'shimmy', 'squat', 'sway', 'look', 'twirl', 'groove', 'moon'];
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function dance(c, move, delay) {
+    if (!c.classList.contains('ready') || [...c.classList].some((k) => k.startsWith('mv-'))) return false;
+    if (!move) {
+      const opts = MOVES.filter((m) => m !== c.dataset.last);
+      move = opts[Math.floor(Math.random() * opts.length)];
+    }
+    c.dataset.last = move;
+    c.style.setProperty('--mvd', (delay || 0) + 's');
+    c.classList.add('mv-' + move);
+    return true;
+  }
+  function endDance(c) {
+    [...c.classList].filter((k) => k.startsWith('mv-')).forEach((k) => c.classList.remove(k));
+    c.style.removeProperty('--mvd');
+  }
+  document.addEventListener('animationend', (e) => {
+    const t = e.target;
+    if (!(t instanceof Element)) return;
+    if (t.classList.contains('actor') && /^(runL|runR|drop)$/.test(e.animationName)) {
+      const c = t.querySelector('.char'); if (c) c.classList.add('ready');
+    } else if (t.classList.contains('char')) {
+      if (e.animationName === 'pop') t.classList.add('ready');
+      else if (e.animationName !== 'idle') endDance(t);
+    }
+  });
+  let danceTick = 0;
+  function visibleChars() {
+    return [...document.querySelectorAll('.char.ready')].filter((c) => {
+      const r = c.getBoundingClientRect();
+      return r.width && r.bottom > 0 && r.top < innerHeight;
+    });
+  }
+  if (!reduceMotion) {
+    setInterval(() => {
+      if (document.hidden) return;
+      danceTick++;
+      const cast = [...document.querySelectorAll('.cast .char.ready')];
+      if (cast.length > 1 && danceTick % 4 === 0) { // sóng: cả dàn nhảy lần lượt
+        cast.forEach((c, i) => dance(c, 'wave', i * 0.12));
+        return;
+      }
+      const chars = visibleChars();
+      chars.forEach((c) => { if (Math.random() < (chars.length > 2 ? 0.35 : 0.6)) dance(c); });
+    }, 1700);
+  }
   document.addEventListener('pointerdown', (e) => {
     const c = e.target.closest('.char');
     if (!c) return;
-    c.classList.remove('boing'); void c.offsetWidth; c.classList.add('boing');
+    c.classList.add('ready');
+    endDance(c); void c.offsetWidth;
+    dance(c, Math.random() < 0.5 ? 'boing' : null);
   });
   app.addEventListener('input', (e) => {
     const key = e.target.dataset.text;
