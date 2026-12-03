@@ -159,7 +159,7 @@ p { margin: 0 0 .8em; }
 .actor .char { animation: idle 5.5s ease-in-out calc(var(--d, 0s) + 1.1s + var(--i, 0) * .45s) infinite; }
 
 /* Nhân vật dẫn đường ở đầu mỗi màn: đứng giữa, chạy vào từ hai bên (xen kẽ) */
-.guide { display: flex; justify-content: center; align-items: flex-end; gap: 10px; margin: 0 0 12px; overflow-x: clip; padding-top: 22px; margin-top: -16px; }
+.guide { display: flex; justify-content: center; align-items: flex-end; gap: 10px; overflow-x: clip; margin: -16px -18px 12px; padding: 22px 18px 0; }
 .guide .char { width: 78px; flex: none; }
 .guide .bubble { align-self: center; margin-top: 0; animation-delay: .95s; }
 .guide.from-r { flex-direction: row-reverse; }
@@ -167,11 +167,12 @@ p { margin: 0 0 .8em; }
 .guide.from-r .bubble::after { left: auto; right: -9px; border-left: 0; border-bottom: 0; border-right: 2px solid var(--navy); border-top: 2px solid var(--navy); }
 
 /* Dàn nhân vật ở màn giới thiệu: hai bên chạy vào, nhân vật giữa rơi xuống */
-.cast { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.5fr) repeat(2, minmax(0, 1fr)); align-items: end; gap: 2px; max-width: 470px; margin: 0 auto 8px; overflow-x: clip; padding-top: 24px; }
-.cast-item { min-width: 0; position: relative; z-index: 1; }
+/* Vùng chứa trải sát mép thẻ để hình không bị cắt; vẫn cắt phần chạy ngoài thẻ để trang không bị kéo ngang */
+.cast { display: flex; justify-content: center; align-items: flex-end; gap: 6px; overflow-x: clip; margin: 0 -18px 8px; padding: 24px 12px 0; }
+.cast-item { flex: none; position: relative; z-index: 1; }
 .cast-item.lead { z-index: 2; }
-.cast-item .char { width: auto; max-width: 135%; flex: none; max-height: 104px; }
-.cast-item.lead .char { max-height: 140px; }
+.cast-item .char { width: auto; max-width: none; height: min(100px, 19vw); }
+.cast-item.lead .char { height: min(140px, 26vw); }
 .hero h1 span { animation: ting 4s ease-in-out 1.6s infinite; }
 .btn-home { margin-top: 14px; }
 
@@ -405,14 +406,17 @@ textarea.text-input:focus { outline: none; border-color: var(--navy); box-shadow
 @media (min-width: 720px) {
   .stage { padding: 36px 24px 60px; }
   .card { padding: 34px 38px 28px; }
+  .cast { margin-left: -38px; margin-right: -38px; }
+  .guide { margin-left: -38px; margin-right: -38px; padding-left: 38px; padding-right: 38px; }
   .screen-title { font-size: 34px; }
   .round-title { font-size: 30px; }
   .topbar { padding-left: 28px; padding-right: 28px; }
   .progress { max-width: 420px; margin-left: auto; }
   .factors { grid-template-columns: 1fr 1fr; }
   .btn-ghost { min-width: 140px; }
-  .cast-item .char { max-height: 130px; }
-  .cast-item.lead .char { max-height: 180px; }
+  .cast { gap: 14px; }
+  .cast-item .char { height: 120px; }
+  .cast-item.lead .char { height: 165px; }
   .guide .char { width: 86px; }
   .scene .speaker .char { width: 130px; }
   .product { grid-template-columns: 170px 1fr; }
