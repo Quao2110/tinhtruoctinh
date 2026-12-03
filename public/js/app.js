@@ -187,7 +187,9 @@
   }
   const guide = () => {
     const g = T.guides && T.guides[state.step];
-    return g ? `<div class="guide">${ART.character(g.c, 'pop')}${g.say ? `<div class="bubble">${esc(g.say)}</div>` : ''}</div>` : '';
+    if (!g) return '';
+    const side = Object.keys(T.guides).indexOf(state.step) % 2 ? 'from-r' : 'from-l';
+    return `<div class="guide ${side}"><span class="actor ${side}">${ART.character(g.c)}</span>${g.say ? `<div class="bubble">${esc(g.say)}</div>` : ''}</div>`;
   };
   const section = (label) => `<span class="eyebrow">${esc(label)}</span>${guide()}`;
   const speech = (name, say, cls) => `<div class="speaker ${cls || ''}">${ART.character(name)}${say ? `<div class="bubble">${esc(say)}</div>` : ''}</div>`;
@@ -220,7 +222,11 @@
     intro: {
       noProgress: true,
       render: () => `<div class="hero">
-        <div class="cast">${(T.cast || ['chi-tu']).map((c, i, all) => `<span class="cast-item${i === Math.floor(all.length / 2) ? ' lead' : ''}" style="--i:${i}">${ART.character(c, 'pop')}</span>`).join('')}</div>
+        <div class="cast">${(T.cast || ['chi-tu']).map((c, i, all) => {
+          const mid = Math.floor(all.length / 2), side = i === mid ? 'from-top' : i < mid ? 'from-l' : 'from-r';
+          const d = i === mid ? 0.55 : Math.abs(i - mid) * 0.18 - 0.1;
+          return `<span class="cast-item actor ${side}${i === mid ? ' lead' : ''}" style="--i:${i};--d:${d.toFixed(2)}s">${ART.character(c)}</span>`;
+        }).join('')}</div>
         <h1>TÍNH TRƯỚC KHI <span>TING</span></h1>
         <div class="tagline">${esc(T.tagline)}</div>
         ${T.intro.map((p) => `<p>${esc(p)}</p>`).join('')}
