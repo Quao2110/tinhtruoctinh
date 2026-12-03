@@ -17,8 +17,7 @@
 
   /* ---------------- Trạng thái (lưu trên máy để không mất dữ liệu khi tải lại) ---------------- */
   let state = load() || fresh();
-  function fresh() { return { id: null, step: 'intro', answers: {}, completed: false, locked: [], order: {}, phase: {} }; }
-  const isMobile = () => window.matchMedia('(max-width: 979px)').matches;
+  function fresh() { return { id: null, step: 'intro', answers: {}, completed: false, locked: [], order: {} }; }
   function load() {
     try { const s = JSON.parse(localStorage.getItem(LS_KEY)); return s && s.answers ? Object.assign(fresh(), s) : null; } catch (_) { return null; }
   }
@@ -155,11 +154,8 @@
         + `<span class="opt-label">${esc(op.l)}</span></button>`;
     }).join('');
     const counter = f.max ? `<div class="sel-count" data-selcount="${key}">Đã chọn <b>${(v || []).length}</b>/${f.max} phương án</div>` : '';
-    // Phương án ngắn xếp 2 cột (giữ nguyên kích thước nút) để giảm cuộn trang
-    const maxLen = Math.max(...optionsFor(key).map((op) => String(op.l).length));
-    const layout = o.cols || maxLen <= 26 ? 'cols-2' : maxLen <= 64 ? 'auto-2' : '';
     return `<fieldset class="q" data-qwrap="${key}">${o.noTitle ? '' : title(key, num)}`
-      + `<div class="opts ${layout}" role="${multi ? 'group' : 'radiogroup'}">${items}</div>${counter}`
+      + `<div class="opts ${o.cols ? 'cols-2' : ''}" role="${multi ? 'group' : 'radiogroup'}">${items}</div>${counter}`
       + `<p class="q-err">${multi ? 'Vui lòng chọn ít nhất một phương án.' : 'Vui lòng chọn một phương án.'}</p></fieldset>`;
   }
   function qText(key, num, placeholder) {
@@ -178,45 +174,12 @@
     const labels = F[key].options.map((o) => o.l);
     return `<fieldset class="q likert" data-qwrap="${key}"><legend class="likert-stmt">${stmtHtml}</legend>${scaleRow(key, null, labels, A()[key])}<p class="q-err">Vui lòng chọn mức độ.</p></fieldset>`;
   }
-  // Lưới nhận định hiển thị từng nhận định một (tự chuyển sang nhận định tiếp theo sau khi chọn)
-  const gridIdx = {};
-  const firstMissingItem = (key) => { const v = A()[key] || {}; const i = F[key].items.findIndex((_, j) => v[j + 1] === undefined); return i < 0 ? null : i + 1; };
   function qGrid(key, num) {
     const f = F[key];
-    const n = f.items.length;
     const labels = f.options.map((o) => o.l);
     const v = A()[key] || {};
-    const cur = gridIdx[key] || firstMissingItem(key) || 1;
-    gridIdx[key] = cur;
-    const items = f.items.map((stmt, i) => `<div class="likert ${i + 1 === cur ? 'active' : ''}" data-item-wrap="${i + 1}"><div class="likert-stmt"><span class="idx">${i + 1}.</span>${esc(stmt)}</div>${scaleRow(key, i + 1, labels, v[i + 1])}</div>`).join('');
-    const done = Object.keys(v).length;
-    const nav = `<div class="grid-nav">
-        <button type="button" class="gn-btn" data-gridmove="-1" ${cur <= 1 ? 'disabled' : ''} aria-label="Nhận định trước">‹</button>
-        <span class="gn-dots">${f.items.map((_, i) => `<button type="button" class="gn-dot ${v[i + 1] !== undefined ? 'done' : ''} ${i + 1 === cur ? 'on' : ''}" data-gridgo="${i + 1}" aria-label="Nhận định ${i + 1}"></button>`).join('')}</span>
-        <span class="gn-count">${done}/${n} đã đánh giá</span>
-        <button type="button" class="gn-btn" data-gridmove="1" ${cur >= n ? 'disabled' : ''} aria-label="Nhận định tiếp theo">›</button></div>`;
-    return `<fieldset class="q" data-qwrap="${key}" data-num="${esc(num)}">${title(key, num)}<p class="q-hint">1 = Hoàn toàn không đồng ý · 7 = Hoàn toàn đồng ý</p>${nav}<div class="grid-items stepper">${items}</div><p class="q-err">Vui lòng đánh giá đủ ${n} nhận định.</p></fieldset>`;
-  }
-  function gridGo(key, idx) {
-    const node = app.querySelector(`[data-qwrap="${key}"]`);
-    if (!node) return;
-    gridIdx[key] = Math.min(Math.max(1, idx), F[key].items.length);
-    const hadErr = node.classList.contains('has-err');
-    node.outerHTML = qGrid(key, node.dataset.num);
-    if (hadErr && !isAnswered(key)) app.querySelector(`[data-qwrap="${key}"]`).classList.add('has-err');
-  }
-
-  // Sau khi chọn, tự cuộn tới câu tiếp theo còn trống nếu câu đó đang nằm dưới màn hình
-  let advanceTimer;
-  function advanceFrom(wrap) {
-    clearTimeout(advanceTimer);
-    advanceTimer = setTimeout(() => {
-      const qs = Array.from(app.querySelectorAll('[data-qwrap]'));
-      const nextQ = qs.slice(qs.indexOf(wrap) + 1).find((n) => F[n.dataset.qwrap] && !isAnswered(n.dataset.qwrap) && F[n.dataset.qwrap].type !== 'text');
-      if (!nextQ) return;
-      const top = nextQ.getBoundingClientRect().top;
-      if (top > window.innerHeight * 0.55) nextQ.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 320);
+    const items = f.items.map((stmt, i) => `<div class="likert" data-item-wrap="${i + 1}"><div class="likert-stmt"><span class="idx">${i + 1}.</span>${esc(stmt)}</div>${scaleRow(key, i + 1, labels, v[i + 1])}</div>`).join('');
+    return `<fieldset class="q" data-qwrap="${key}">${title(key, num)}<p class="q-hint">1 = Hoàn toàn không đồng ý · 7 = Hoàn toàn đồng ý</p><div class="grid-items">${items}</div><p class="q-err">Vui lòng đánh giá đủ ${f.items.length} nhận định.</p></fieldset>`;
   }
   function nav(o) {
     const opt = Object.assign({ back: true, next: 'TIẾP TỤC' }, o || {});
@@ -258,7 +221,7 @@
         <div class="tagline">${esc(T.tagline)}</div>
         ${T.intro.map((p) => `<p>${esc(p)}</p>`).join('')}
         <div class="meta-row"><span class="chip">⏱ 7-10 phút</span><span class="chip">🔒 Ẩn danh</span><span class="chip">🛍 5 tình huống</span></div>
-        <div class="nav"><button type="button" class="btn btn-primary" data-act="next">BẮT ĐẦU</button></div>
+        <button type="button" class="btn btn-primary btn-block" data-act="next">BẮT ĐẦU</button>
       </div>`
     },
     privacy: {
@@ -356,19 +319,7 @@
     }
   };
 
-  // Màn hình 5 Round. Trên điện thoại mỗi Round gồm 2 bước: xem tình huống → trả lời câu hỏi.
-  const roundPhase = (key) => ((state.phase || {})[key] === 'q' ? 'q' : 'info');
-  function setPhase(key, phase) {
-    state.phase = Object.assign({}, state.phase, { [key]: phase });
-    persist();
-    render();
-  }
-  function toggleSheet(open) {
-    const sh = app.querySelector('[data-sheet]');
-    if (!sh) return;
-    sh.hidden = !open;
-    document.body.classList.toggle('no-scroll', open);
-  }
+  // Màn hình 5 Round
   S.ROUNDS.forEach((r, idx) => {
     STEPS['round_' + r.key] = {
       round: r,
@@ -380,30 +331,14 @@
           if (f.type === 'text') return qText(key, num, 'Chia sẻ ngắn lý do của bạn...');
           return qChoice(key, num, { letters: f.type === 'single' ? 'position' : false }) + (qi < r.questions.length - 1 ? '<hr class="q-sep">' : '');
         }).join('');
-        const info = `<div class="scene">${speech(r.character, r.say)}${productCard(r.product)}</div>
-              ${r.table ? infoTable(r.table) : ''}${r.schedule ? schedule(r.schedule) : ''}
-              <div class="context"><span class="ctx-label">Bối cảnh</span>${r.context.map((p) => `<p>${esc(p)}</p>`).join('')}</div>`;
         return `<div class="round-head"><span class="round-no">${r.final ? 'FINAL ROUND' : 'ROUND <b>' + r.num + '</b>'}<small>${r.num}/${S.ROUNDS.length}</small></span>
             <span class="dots" aria-hidden="true">${S.ROUNDS.map((_, i) => `<i class="${i < idx ? 'done' : i === idx ? 'on' : ''}"></i>`).join('')}</span></div>
           <h2 class="round-title">${esc(r.title)}</h2>
-          <div class="round-body phase-${roundPhase(r.key)}">
-            <div class="round-info">
-              ${info}
-              <div class="nav only-mobile"><button type="button" class="btn btn-primary" data-act="toq">TRẢ LỜI CÂU HỎI (${r.questions.length})</button></div>
-            </div>
-            <div class="round-qs">
-              <button type="button" class="review-btn only-mobile" data-act="review">📋 Xem lại thông tin tình huống</button>
-              ${qs}
-              ${nav({ next: r.final ? 'XÁC NHẬN LỰA CHỌN' : 'XÁC NHẬN & SANG ROUND TIẾP' })}
-            </div>
-          </div>
-          <div class="sheet" data-sheet hidden>
-            <div class="sheet-bg" data-act="closesheet"></div>
-            <div class="sheet-body" role="dialog" aria-modal="true" aria-label="Thông tin tình huống">
-              <div class="sheet-head"><b>Round ${r.final ? 'cuối' : r.num} · ${esc(r.title)}</b><button type="button" class="btn btn-ghost" data-act="closesheet">Đóng</button></div>
-              ${info}
-            </div>
-          </div>`;
+          <div class="scene">${speech(r.character, r.say)}${productCard(r.product)}</div>
+          ${r.table ? infoTable(r.table) : ''}${r.schedule ? schedule(r.schedule) : ''}
+          <div class="context"><span class="ctx-label">Bối cảnh</span>${r.context.map((p) => `<p>${esc(p)}</p>`).join('')}</div>
+          ${qs}
+          ${nav({ next: r.final ? 'XÁC NHẬN LỰA CHỌN' : 'XÁC NHẬN & SANG ROUND TIẾP' })}`;
       },
       async onNext() {
         if (!state.locked.includes(r.key)) {
@@ -443,8 +378,7 @@
         <h3 class="result-title">${esc(res.title)}</h3>
         <p class="lead">${esc(res.comment)}</p>
       </div>
-      <p class="swipe-hint">Vuốt ngang để xem đủ 4 yếu tố →</p>
-      <div class="factors swipe">${S.MAIN_ROUNDS.map((r) => {
+      <div class="factors">${S.MAIN_ROUNDS.map((r) => {
         const ok = a[r.questions[0]] === F[r.questions[0]].best;
         return `<div class="factor ${ok ? 'ok' : 'more'}">
           <div class="f-top"><h4>${esc(r.factorName)}</h4><span class="f-status">${ok ? '✓ ' + esc(T.statusOk) : '! ' + esc(T.statusMore)}</span></div>
@@ -452,8 +386,7 @@
           <p class="f-exp">${esc(r.feedback)}</p></div>`;
       }).join('')}</div>
       <h3 class="block-title">Kết quả tính toán <small>${sc.calc}/3 câu chính xác</small></h3>
-      <p class="swipe-hint">Vuốt ngang để xem 3 câu tính toán →</p>
-      <div class="calcs swipe">${calcRows}</div>
+      <div class="calcs">${calcRows}</div>
       <h3 class="block-title">Final Round · ${esc(finalRound.title)}</h3>
       <div class="final-box">
         <p>Bạn đã chọn <b>${chosen.length}</b> yếu tố ảnh hưởng nhiều nhất đến quyết định:</p>
@@ -469,8 +402,8 @@
       <div class="end-actions">
         ${fanpage ? `<a class="btn btn-ghost" href="${esc(fanpage)}" target="_blank" rel="noopener" data-act="fanpage">VỀ FANPAGE CHIẾN DỊCH</a>` : ''}
         <button type="button" class="btn btn-ghost" data-act="share">CHIA SẺ WEBSITE</button>
-      </div>
-      <div class="nav"><button type="button" class="btn btn-primary" data-act="next">KẾT THÚC</button></div>`;
+        <button type="button" class="btn btn-primary" data-act="next">KẾT THÚC</button>
+      </div>`;
   }
 
   const TERMINAL = {
@@ -519,8 +452,6 @@
 
   function canGoBack() {
     if (terminal || state.completed || STEPS[state.step].noBack) return false;
-    const cur = STEPS[state.step].round;
-    if (cur && isMobile() && roundPhase(cur.key) === 'q') return true; // quay về bước xem tình huống
     const list = steps();
     const idx = list.indexOf(state.step);
     const prev = STEPS[list[idx - 1]];
@@ -530,10 +461,7 @@
   }
 
   function render(focusTop) {
-    Object.keys(gridIdx).forEach((k) => delete gridIdx[k]);
-    document.body.classList.remove('no-scroll');
     app.innerHTML = terminal ? TERMINAL[terminal]() : STEPS[state.step].render();
-    app.classList.toggle('wide', !terminal && (!!STEPS[state.step].round || state.step === 'result'));
     app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter');
     updateProgress();
     if (focusTop !== false) window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -546,10 +474,9 @@
     app.querySelectorAll('.q.has-err').forEach((n) => n.classList.remove('has-err'));
     if (!missing.length) return true;
     missing.forEach((k) => { const n = app.querySelector(`[data-qwrap="${k}"]`); if (n) n.classList.add('has-err'); });
-    if (missing.includes('q8')) {
+    if (missing.length === 1 && missing[0] === 'q8') {
       const v = A().q8 || {};
       const left = F.q8.items.filter((_, i) => v[i + 1] === undefined).length;
-      gridGo('q8', firstMissingItem('q8'));
       toast(`Bạn còn ${left} nhận định chưa đánh giá.`);
     } else if (state.step.startsWith('round_')) {
       toast(missing.length > 1 ? `Bạn còn ${missing.length} câu chưa trả lời trong Round này.` : 'Hãy trả lời câu hỏi để xác nhận Round này nhé!');
@@ -598,8 +525,6 @@
   }
   function back() {
     if (!canGoBack()) return;
-    const cur = STEPS[state.step].round;
-    if (cur && isMobile() && roundPhase(cur.key) === 'q') { setPhase(cur.key, 'info'); return; }
     const list = steps();
     state.step = list[list.indexOf(state.step) - 1];
     persist();
@@ -629,16 +554,6 @@
       const item = btn.dataset.item;
       a[key] = Object.assign({}, a[key], { [item]: val });
       setGroup(btn, val, f.options[val - 1].l, `${key}-${item}`);
-      // tự chuyển sang nhận định tiếp theo còn trống
-      clearTimeout(advanceTimer);
-      advanceTimer = setTimeout(() => {
-        const n = f.items.length;
-        const v = a[key];
-        let nextIdx = null;
-        for (let i = 1; i <= n; i++) { const j = ((Number(item) - 1 + i) % n) + 1; if (v[j] === undefined) { nextIdx = j; break; } }
-        gridGo(key, nextIdx || Number(item));
-        if (isAnswered(key)) advanceFrom(app.querySelector(`[data-qwrap="${key}"]`));
-      }, 380);
     } else if (f.type === 'multi') {
       let arr = (a[key] || []).slice();
       if (arr.includes(val)) arr = arr.filter((x) => x !== val);
@@ -665,7 +580,6 @@
     }
     const wrap = btn.closest('[data-qwrap]');
     if (wrap && (f.type !== 'grid' || isAnswered(key))) wrap.classList.remove('has-err');
-    if (wrap && f.type === 'single') advanceFrom(wrap);
     persist();
   }
   function setGroup(btn, val, label, pickedKey) {
@@ -677,13 +591,6 @@
 
   /* ---------------- Sự kiện ---------------- */
   app.addEventListener('click', (e) => {
-    const gn = e.target.closest('[data-gridgo],[data-gridmove]');
-    if (gn) {
-      const key = gn.closest('[data-qwrap]').dataset.qwrap;
-      clearTimeout(advanceTimer);
-      gridGo(key, gn.dataset.gridgo ? Number(gn.dataset.gridgo) : gridIdx[key] + Number(gn.dataset.gridmove));
-      return;
-    }
     const q = e.target.closest('[data-q]');
     if (q) { choose(q); return; }
     const act = e.target.closest('[data-act]');
@@ -692,9 +599,6 @@
     if (name === 'next') next(act);
     else if (name === 'back') back();
     else if (name === 'share') share();
-    else if (name === 'toq') setPhase(STEPS[state.step].round.key, 'q');
-    else if (name === 'review') toggleSheet(true);
-    else if (name === 'closesheet') toggleSheet(false);
     else if (name === 'fanpage' && state.completed) saveWith('feedback').catch(() => {}); // vẫn mở link bình thường
   });
   app.addEventListener('input', (e) => {
@@ -707,7 +611,6 @@
     persist();
   });
   btnBackTop.addEventListener('click', back);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleSheet(false); });
 
   // Khôi phục bước đang làm dở
   if (!STEPS[state.step] || (state.step !== 'intro' && state.step !== 'privacy' && !state.id)) state = fresh();
