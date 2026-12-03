@@ -37,41 +37,57 @@
     </header>
     <nav class="tabs" id="tabs" role="tablist">
       <button role="tab" data-tab="overview" aria-selected="true">Tổng quan</button>
-      <button role="tab" data-tab="campaign">Campaign Evaluation</button>
+      <button role="tab" data-tab="campaign">Campaign Communication</button>
       <button role="tab" data-tab="decision">Decision Check</button>
       <button role="tab" data-tab="intention">Intention Check</button>
-      <button role="tab" data-tab="audience">Audience Analysis</button>
-      <button role="tab" data-tab="data">Dữ liệu</button>
+      <button role="tab" data-tab="feedback">Website Feedback</button>
+      <button role="tab" data-tab="data">Dữ liệu &amp; Xuất file</button>
     </nav>
+
+    <details class="filter-box" id="filterBox">
+      <summary>Bộ lọc dữ liệu <span class="filter-state" id="filterState"></span></summary>
+      <form class="filters" id="filters">
+        <label>Từ ngày<input type="date" name="from"></label>
+        <label>Đến ngày<input type="date" name="to"></label>
+        <label>Trạng thái<select name="status"><option value="">Tất cả</option><option value="completed">Hoàn thành toàn bộ</option><option value="in_progress">Chưa hoàn thành</option><option value="invalid">Không hợp lệ</option></select></label>
+        <label>Hợp lệ<select name="valid"><option value="">Tất cả</option><option value="yes">Hợp lệ</option><option value="no">Không hợp lệ</option></select></label>
+        <label>Hoàn thành module<select name="module">
+          <option value="">Tất cả</option>
+          <option value="campaign_done">Đã xong Campaign Evaluation</option>
+          <option value="campaign_todo">Chưa xong Campaign Evaluation</option>
+          <option value="dc_done">Đã xong 4 Round chính</option>
+          <option value="dc_todo">Chưa xong 4 Round chính</option>
+          <option value="final_done">Đã xong cả 5 Round</option>
+          <option value="int_done">Đã xong Intention Check</option>
+          <option value="int_todo">Chưa xong Intention Check</option>
+        </select></label>
+        <label>Tiếp cận chiến dịch<select name="exposure"><option value="">Tất cả</option></select></label>
+        <label>Decision Score<select name="dc"><option value="">Tất cả</option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+        <label>Intention Mean từ<input type="number" name="int_min" min="1" max="7" step="0.01" placeholder="1"></label>
+        <label>Intention Mean đến<input type="number" name="int_max" min="1" max="7" step="0.01" placeholder="7"></label>
+        <label>Response ID<input name="q" placeholder="Tìm theo ID"></label>
+        <div class="filter-actions"><button class="btn" type="reset">Xóa lọc</button><span class="muted small">Bộ lọc áp dụng cho mọi tab (trừ số lượt truy cập).</span></div>
+      </form>
+    </details>
+
     <main class="content">
       <section data-panel="overview"></section>
       <section data-panel="campaign" hidden></section>
       <section data-panel="decision" hidden></section>
       <section data-panel="intention" hidden></section>
-      <section data-panel="audience" hidden></section>
+      <section data-panel="feedback" hidden></section>
       <section data-panel="data" hidden>
         <div class="panel">
-          <form class="filters" id="filters">
-            <label>Trạng thái<select name="status"><option value="">Tất cả</option><option value="completed">Hợp lệ - Hoàn thành</option><option value="in_progress">Chưa hoàn thành</option><option value="invalid">Không hợp lệ</option></select></label>
-            <label>Nhóm tuổi<select name="age"><option value="">Tất cả</option></select></label>
-            <label>TP.HCM<select name="location"><option value="">Tất cả</option></select></label>
-            <label>Trải nghiệm BNPL<select name="bnpl"><option value="">Tất cả</option></select></label>
-            <label>Tiếp cận chiến dịch<select name="exposure"><option value="">Tất cả</option></select></label>
-            <label>Từ ngày<input type="date" name="from"></label>
-            <label>Đến ngày<input type="date" name="to"></label>
-            <label>Response ID<input name="q" placeholder="Tìm theo ID"></label>
-            <div class="filter-actions">
-              <button class="btn" type="reset">Xóa lọc</button>
-              <span class="export" id="exportBox">
-                <button class="btn primary" type="button" data-export="xlsx">Xuất Excel (.xlsx)</button>
-                <button class="btn" type="button" data-export="csv">Xuất CSV</button>
-              </span>
-            </div>
-          </form>
-          <p class="muted" id="tableInfo"></p>
+          <div class="data-head">
+            <p class="muted" id="tableInfo"></p>
+            <span class="export" id="exportBox">
+              <button class="btn primary" type="button" data-export="xlsx">Xuất Excel (.xlsx)</button>
+              <button class="btn" type="button" data-export="csv">Xuất CSV</button>
+            </span>
+          </div>
           <div class="table-wrap">
             <table class="table">
-              <thead><tr><th>Response ID</th><th>Trạng thái</th><th>Bắt đầu</th><th>Hoàn thành</th><th>Tuổi</th><th>BNPL</th><th>Tiếp cận</th><th>DC</th><th>INT</th><th></th></tr></thead>
+              <thead><tr><th>Response ID</th><th>Trạng thái</th><th>Bắt đầu</th><th>Hoàn thành</th><th>Nguồn</th><th>Tiếp cận</th><th class="num">Round</th><th class="num">Decision</th><th class="num">Calc</th><th class="num">Integrated</th><th class="num">INT</th><th></th></tr></thead>
               <tbody id="rows"></tbody>
             </table>
           </div>
