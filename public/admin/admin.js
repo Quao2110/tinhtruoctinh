@@ -35,6 +35,7 @@
     $('#login').hidden = true; $('#dash').hidden = false;
     $('#who').textContent = `${me.username} · ${me.role === 'admin' ? 'Quản trị' : 'Chỉ xem'}`;
     $('#exportBox').hidden = me.role !== 'admin';
+    $('#btnSheets').hidden = !(me.role === 'admin' && me.sheets);
     await loadSummary();
   }
   $('#loginForm').addEventListener('submit', async (e) => {
@@ -289,6 +290,18 @@
     $('#pager').innerHTML = pages > 1 ? `<button class="btn" data-page="${page - 1}" ${page <= 1 ? 'disabled' : ''}>‹ Trước</button><span class="muted">Trang ${page}/${pages}</span><button class="btn" data-page="${page + 1}" ${page >= pages ? 'disabled' : ''}>Sau ›</button>` : '';
   }
   $('#pager').addEventListener('click', (e) => { const b = e.target.closest('[data-page]'); if (b && !b.disabled) { page = Number(b.dataset.page); loadRows(); } });
+  $('#btnSheets').addEventListener('click', async () => {
+    const b = $('#btnSheets');
+    if (b.disabled) return;
+    const label = b.textContent;
+    b.disabled = true; b.textContent = 'Đang đồng bộ...';
+    try {
+      const r = await api('/api/admin/sheets-sync', { method: 'POST', body: '{}' });
+      alert(`Đã đồng bộ ${r.total} phản hồi sang Google Sheet (thêm mới ${r.added}, cập nhật ${r.updated}).`);
+    } catch (ex) {
+      if (ex.message !== 'unauth') alert('Đồng bộ chưa được: ' + ex.message);
+    } finally { b.disabled = false; b.textContent = label; }
+  });
   $('#exportBox').addEventListener('click', async (e) => {
     const b = e.target.closest('[data-export]');
     if (!b || b.disabled) return;

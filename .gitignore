@@ -3,6 +3,7 @@ data/
 .wrangler/
 .dev.vars
 admin-password.txt
+sheets-token.txt
 .tmp-create-admin.sql
 
 # Tài liệu nguồn (brief, file thiết kế gốc)

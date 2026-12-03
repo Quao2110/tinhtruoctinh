@@ -48,9 +48,10 @@ const parse = (row) => {
 const getResponse = async (db, id) => parse(await db.prepare('SELECT * FROM responses WHERE id = ?').bind(id).first());
 const allResponses = async (db) => (await db.prepare('SELECT * FROM responses ORDER BY started_at DESC').all()).results.map(parse);
 function saveResponse(db, r) {
+  r.updated_at = new Date().toISOString();
   return db.prepare(`UPDATE responses SET status = ?, eligible = ?, completed_at = ?, updated_at = ?, last_step = ?, answers = ?, rounds_done = ? WHERE id = ?`)
     .bind(r.status, r.eligible === null || r.eligible === undefined ? null : (r.eligible ? 1 : 0), r.completed_at || null,
-      new Date().toISOString(), r.last_step || null, JSON.stringify(r.answers || {}), JSON.stringify(r.rounds_done || []), r.id)
+      r.updated_at, r.last_step || null, JSON.stringify(r.answers || {}), JSON.stringify(r.rounds_done || []), r.id)
     .run();
 }
 
@@ -63,8 +64,38 @@ function scores(r) {
   return { decision: d.decision_score, calculation: d.calculation_score, integrated: d.integrated_score, roundsDone: r.rounds_done };
 }
 
+/* ======================= GOOGLE SHEETS (Apps Script) =======================
+ * Bật khi đặt 2 secret: SHEETS_WEBHOOK_URL (link web app Apps Script) và SHEETS_TOKEN (trùng TOKEN trong script).
+ * Mỗi phản hồi là một dòng (theo Response_ID); cột cuối Updated_At giúp script bỏ qua dữ liệu cũ đến muộn.
+ * Gửi lỗi không ảnh hưởng khảo sát: dữ liệu vẫn nằm trong D1, Admin có nút "Đồng bộ toàn bộ" để gửi lại. */
+const sheetsOn = (env) => !!(env.SHEETS_WEBHOOK_URL && env.SHEETS_TOKEN);
+function sheetPayload(env, list, withCodebook) {
+  // eligible trong D1 là 1/0/NULL; bản đang xử lý có thể là true/false → đưa về như D1 để cột tính toán giống file xuất
+  list = list.map((r) => ({ ...r, eligible: r.eligible === null || r.eligible === undefined ? null : (r.eligible === true || r.eligible === 1 ? 1 : 0) }));
+  const t = toTable(list);
+  const body = {
+    token: env.SHEETS_TOKEN,
+    header: [...t.header, 'Updated_At'],
+    rows: t.rows.map((row, i) => [...row, list[i].updated_at || ''])
+  };
+  if (withCodebook) body.descriptions = [...t.descriptions, 'Lần cập nhật cuối (UTC, dùng cho đồng bộ Google Sheets)'];
+  return body;
+}
+async function pushToSheet(env, list, withCodebook) {
+  const res = await fetch(env.SHEETS_WEBHOOK_URL, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sheetPayload(env, list, withCodebook))
+  });
+  const out = await res.json().catch(() => null);
+  if (!res.ok || !out || !out.ok) throw new Error('Google Sheets: ' + ((out && out.error) || 'HTTP ' + res.status));
+  return out;
+}
+function queueSheet(env, ctx, r) {
+  if (!sheetsOn(env) || !ctx) return;
+  ctx.waitUntil(pushToSheet(env, [r]).catch((e) => console.error('sheets', r.id, e.message)));
+}
+
 /* ======================= API KHẢO SÁT ======================= */
-async function saveAnswers(request, env, id) {
+async function saveAnswers(request, env, id, ctx) {
   if (!ID_RE.test(id)) return json({ error: 'Không tìm thấy phản hồi.' }, 404);
   const r = await getResponse(env.DB, id);
   if (!r) return json({ error: 'Không tìm thấy phản hồi.' }, 404);
@@ -81,7 +112,9 @@ async function saveAnswers(request, env, id) {
     if (action === 'feedback') {
       const answers = { ...r.answers };
       ['wf1', 'wf2'].forEach((k) => { if (clean[k] !== undefined) answers[k] = clean[k]; else delete answers[k]; });
-      await saveResponse(env.DB, { ...r, answers, last_step: 'done' });
+      const upd = { ...r, answers, last_step: 'done' };
+      await saveResponse(env.DB, upd);
+      queueSheet(env, ctx, upd);
     }
     return json({ status: r.status, eligible: true, ...scores(r), duplicate: action === 'complete' });
   }
@@ -111,6 +144,7 @@ async function saveAnswers(request, env, id) {
   }
 
   await saveResponse(env.DB, next);
+  if (action) queueSheet(env, ctx, next); // gửi khi qua sàng lọc / xong Round / nộp bài (không gửi mỗi lần lưu nháp)
   return json({ status: next.status, eligible: elig, ...scores(next) });
 }
 
@@ -158,9 +192,21 @@ async function adminRoute(request, env, url, ip) {
 
   const user = await currentUser(request, env);
   if (!user) return json({ error: 'Vui lòng đăng nhập.' }, 401);
+  // Gửi lại toàn bộ phản hồi sang Google Sheets (chỉ vai trò admin)
+  if (path === '/api/admin/sheets-sync' && method === 'POST') {
+    if (user.role !== 'admin') return json({ error: 'Tài khoản của bạn không có quyền đồng bộ dữ liệu.' }, 403);
+    if (!sheetsOn(env)) return json({ error: 'Chưa cài đặt Google Sheets.' }, 400);
+    const list = (await allResponses(env.DB)).reverse(); // cũ → mới
+    let added = 0, updated = 0;
+    for (let i = 0; i < Math.max(1, list.length); i += 300) {
+      const out = await pushToSheet(env, list.slice(i, i + 300), i === 0);
+      added += out.added || 0; updated += out.updated || 0;
+    }
+    return json({ ok: true, total: list.length, added, updated });
+  }
   if (method !== 'GET') return json({ error: 'Không hỗ trợ.' }, 405);
 
-  if (path === '/api/admin/me') return json(user);
+  if (path === '/api/admin/me') return json({ ...user, sheets: sheetsOn(env) });
 
   if (path === '/api/admin/summary') {
     const [list, visits] = await Promise.all([
@@ -207,7 +253,7 @@ async function adminRoute(request, env, url, ip) {
 }
 
 /* ======================= ĐIỀU HƯỚNG ======================= */
-async function apiRoute(request, env, url) {
+async function apiRoute(request, env, url, ctx) {
   const path = url.pathname;
   const method = request.method;
   const ip = request.headers.get('CF-Connecting-IP') || 'local';
@@ -231,17 +277,17 @@ async function apiRoute(request, env, url) {
   const m = path.match(/^\/api\/responses\/([^/]+)$/);
   if (m && method === 'POST') {
     if (limited('save', ip, 400, 10 * 60 * 1000)) return TOO_MANY();
-    return saveAnswers(request, env, m[1]);
+    return saveAnswers(request, env, m[1], ctx);
   }
   return json({ error: 'Không tìm thấy.' }, 404);
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     try {
-      return await apiRoute(request, env, url);
+      return await apiRoute(request, env, url, ctx);
     } catch (e) {
       if (e.status === 413) return json({ error: 'Dữ liệu gửi lên quá lớn.' }, 413);
       console.error(e);
