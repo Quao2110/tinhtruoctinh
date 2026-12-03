@@ -185,7 +185,11 @@
     const opt = Object.assign({ back: true, next: 'TIẾP TỤC' }, o || {});
     return `<div class="nav">${opt.back && canGoBack() ? '<button type="button" class="btn btn-ghost" data-act="back">Quay lại</button>' : ''}<button type="button" class="btn btn-primary" data-act="next">${esc(opt.next)}</button></div>`;
   }
-  const section = (label) => `<span class="eyebrow">${esc(label)}</span>`;
+  const guide = () => {
+    const g = T.guides && T.guides[state.step];
+    return g ? `<div class="guide">${ART.character(g.c, 'pop')}${g.say ? `<div class="bubble">${esc(g.say)}</div>` : ''}</div>` : '';
+  };
+  const section = (label) => `<span class="eyebrow">${esc(label)}</span>${guide()}`;
   const speech = (name, say, cls) => `<div class="speaker ${cls || ''}">${ART.character(name)}${say ? `<div class="bubble">${esc(say)}</div>` : ''}</div>`;
 
   /* ---------------- Thẻ tình huống ---------------- */
@@ -216,7 +220,7 @@
     intro: {
       noProgress: true,
       render: () => `<div class="hero">
-        <div class="hero-art">${ART.character('chi-tu', 'hero-char')}</div>
+        <div class="cast">${(T.cast || ['chi-tu']).map((c, i, all) => `<span class="cast-item${i === Math.floor(all.length / 2) ? ' lead' : ''}" style="--i:${i}">${ART.character(c, 'pop')}</span>`).join('')}</div>
         <h1>TÍNH TRƯỚC KHI <span>TING</span></h1>
         <div class="tagline">${esc(T.tagline)}</div>
         ${T.intro.map((p) => `<p>${esc(p)}</p>`).join('')}
@@ -288,7 +292,6 @@
     intention: {
       required: S.INT_ITEMS.map((i) => i.key),
       render: () => `${section('Màn hình 04 · Intention Check')}
-        ${speech('chi-ca', '', 'small')}
         <h2 class="screen-title">${esc(T.intTitle)}</h2>
         <p class="lead">${esc(T.intIntro)}</p>
         <p class="q-hint">1 = Hoàn toàn không đồng ý · 7 = Hoàn toàn đồng ý</p>
@@ -411,7 +414,8 @@
         ${speech('chi-ba', 'Cảm ơn bạn nha!', 'center')}
         <h2 class="screen-title">${esc(T.ineligibleTitle)}</h2>
         <p class="lead">${esc(T.ineligible)}</p>
-        <div class="slogan">${esc(T.slogan)}</div></div>`,
+        <div class="slogan">${esc(T.slogan)}</div>
+        <button type="button" class="btn btn-primary btn-block btn-home" data-act="home">↩ VỀ TRANG ĐẦU</button></div>`,
     done: () => `<div class="center">
         ${speech('em-trai-nhay', 'TING!', 'center')}
         <h2 class="screen-title">${esc(T.doneTitle)}</h2>
@@ -420,7 +424,8 @@
         <div class="end-actions">
           ${S.LINKS && S.LINKS.fanpage ? `<a class="btn btn-ghost" href="${esc(S.LINKS.fanpage)}" target="_blank" rel="noopener">VỀ FANPAGE CHIẾN DỊCH</a>` : ''}
           <button type="button" class="btn btn-ghost" data-act="share">CHIA SẺ WEBSITE</button>
-        </div></div>`
+        </div>
+        <button type="button" class="btn btn-primary btn-block btn-home" data-act="home">↩ VỀ TRANG ĐẦU</button></div>`
   };
 
   /* ---------------- Hiển thị ---------------- */
@@ -599,7 +604,14 @@
     if (name === 'next') next(act);
     else if (name === 'back') back();
     else if (name === 'share') share();
+    else if (name === 'home') { clearPersist(); state = fresh(); terminal = null; render(); window.scrollTo(0, 0); }
     else if (name === 'fanpage' && state.completed) saveWith('feedback').catch(() => {}); // vẫn mở link bình thường
+  });
+  // Chạm vào nhân vật: nhảy lên một cái
+  app.addEventListener('pointerdown', (e) => {
+    const c = e.target.closest('.char');
+    if (!c) return;
+    c.classList.remove('boing'); void c.offsetWidth; c.classList.add('boing');
   });
   app.addEventListener('input', (e) => {
     const key = e.target.dataset.text;

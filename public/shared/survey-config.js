@@ -371,6 +371,20 @@
     texts: {
       title: 'TÍNH TRƯỚC KHI TING',
       tagline: 'Trước khi TING, bạn đã TÍNH chưa?',
+      // Nhân vật xuất hiện ở màn giới thiệu (theo thứ tự trái → phải; nhân vật ở giữa to nhất)
+      cast: ['em-ut', 'chi-ca', 'chi-tu', 'chi-ba', 'em-trai'],
+      // Nhân vật dẫn đường + lời thoại ở đầu từng màn (xóa dòng nào thì màn đó không có nhân vật)
+      guides: {
+        privacy: { c: 'chi-ba', say: 'Thông tin của bạn được giữ kín nha!' },
+        screening: { c: 'em-trai', say: 'Làm quen chút nè!' },
+        campaign_awareness: { c: 'chi-ca', say: 'Bạn gặp tụi mình chưa ta?' },
+        campaign_channels: { c: 'em-ut', say: 'Thấy tụi mình ở đâu vậy?' },
+        campaign_content: { c: 'chi-tu', say: 'Nội dung nào bạn nhớ nhất?' },
+        campaign_eval: { c: 'chi-ba-can', say: 'Chấm điểm giúp tụi mình nha!' },
+        campaign_recall: { c: 'em-trai-nhay', say: 'Còn nhớ gì không nè?' },
+        intention: { c: 'chi-ca', say: 'Lần sau mua sắm thì sao ta?' },
+        campaign_message: { c: 'chi-ca-lich', say: 'Sắp xong rồi đó!' }
+      },
       intro: [
         'Mua trước, trả sau giúp bạn linh hoạt hơn trong chi tiêu, nhưng trước khi quyết định mua, bạn đã thực sự cân nhắc những gì?',
         'Hãy dành khoảng 7-10 phút để tham gia hành trình Tính Trước Khi Ting và thử xem bạn sẽ đưa ra lựa chọn như thế nào nhé!'

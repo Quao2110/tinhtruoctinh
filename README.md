@@ -60,7 +60,7 @@ wrangler.toml                Cấu hình Cloudflare
 
 **Link Fanpage:** điền vào `LINKS.fanpage` trong `public/shared/survey-config.js` (để trống thì nút “VỀ FANPAGE CHIẾN DỊCH” được ẩn).
 
-**Nhân vật:** ảnh trong `public/assets/characters/` (đã cắt nền, chuyển WebP từ bộ Key Character). Lời thoại của nhân vật ở từng Round là trường `say` trong file cấu hình.
+**Nhân vật:** ảnh trong `public/assets/characters/` (đã cắt nền, chuyển WebP từ bộ Key Character). Lời thoại của nhân vật ở từng Round là trường `say` trong file cấu hình. Dàn nhân vật ở màn giới thiệu là `texts.cast`; nhân vật dẫn đường và lời thoại ở đầu các màn khác là `texts.guides`.
 
 **Hình sản phẩm:** đang là SVG trong `public/js/art.js`. Muốn dùng ảnh thật, đặt ảnh vào `public/assets/products/` và thêm `image: 'assets/products/ten-anh.webp'` vào `product` của Round tương ứng.
 
