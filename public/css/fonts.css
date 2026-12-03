@@ -1,8 +1,11 @@
-/* Font chính thức của chiến dịch.
- * 1. Đặt file font vào public/assets/fonts/ với đúng tên bên dưới (.woff2 khuyến nghị, hoặc .ttf/.otf rồi sửa đuôi).
- * 2. Bỏ chú thích dòng <link rel="stylesheet" href="css/fonts.css"> trong public/index.html.
- * Nếu chưa có font, giao diện tự dùng Baloo 2 / Be Vietnam Pro thay thế.
+/* Font chính thức của chiến dịch (file trong public/assets/fonts/, đã cắt gọn chỉ giữ chữ Latin + tiếng Việt).
+ * - Kien-Bestoom: nhãn nhỏ, tiêu đề phụ (--font-sub)
+ * - iCiel Stabile: lời thoại nhân vật (--font-dialog)
+ * - SVN-Whimsy: tiêu đề lớn (--font-display). CHƯA CÓ file font thật (file ._SVN-Whimsy.ttf nhận được chỉ là
+ *   file thông tin của macOS). Khi có file SVN-Whimsy.ttf: chuyển sang woff2, đặt vào public/assets/fonts/SVN-Whimsy.woff2
+ *   rồi bỏ chú thích dòng @font-face bên dưới. Trong lúc chờ, tiêu đề dùng Baloo 2.
+ * font-weight 100 900: mỗi font chỉ có một độ đậm, khai báo vậy để trình duyệt không tự "tô đậm giả" làm nhòe nét.
  */
-@font-face { font-family: 'SVN-Whimsy'; src: url('../assets/fonts/SVN-Whimsy.woff2') format('woff2'); font-display: swap; }
-@font-face { font-family: 'Kien-Bestoom'; src: url('../assets/fonts/Kien-Bestoom-Regular.woff2') format('woff2'); font-display: swap; }
-@font-face { font-family: 'iCel Stabile'; src: url('../assets/fonts/iCel-Stabile.woff2') format('woff2'); font-display: swap; }
+/* @font-face { font-family: 'SVN-Whimsy'; src: url('../assets/fonts/SVN-Whimsy.woff2') format('woff2'); font-weight: 100 900; font-display: swap; } */
+@font-face { font-family: 'Kien-Bestoom'; src: url('../assets/fonts/Kien-Bestoom-Regular.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'iCel Stabile'; src: url('../assets/fonts/iCel-Stabile.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
