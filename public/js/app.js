@@ -5,7 +5,8 @@
   const F = S.fields;
   const T = S.texts;
   const ART = window.ART;
-  const LS_KEY = 'ttkt_state_v1';
+  const LS_KEY = 'ttkt_state_v2';
+  const LETTERS = 'ABCDEFGH';
 
   const app = document.getElementById('app');
   const toastEl = document.getElementById('toast');
@@ -16,13 +17,28 @@
 
   /* ---------------- Trạng thái (lưu trên máy để không mất dữ liệu khi tải lại) ---------------- */
   let state = load() || fresh();
-  function fresh() { return { id: null, step: 'intro', answers: {}, completed: false, feedbackSent: false }; }
+  function fresh() { return { id: null, step: 'intro', answers: {}, completed: false, locked: [], order: {} }; }
   function load() {
-    try { const s = JSON.parse(localStorage.getItem(LS_KEY)); return s && s.answers ? s : null; } catch (_) { return null; }
+    try { const s = JSON.parse(localStorage.getItem(LS_KEY)); return s && s.answers ? Object.assign(fresh(), s) : null; } catch (_) { return null; }
   }
   function persist() { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (_) { /* bỏ qua */ } }
   function clearPersist() { try { localStorage.removeItem(LS_KEY); } catch (_) { /* bỏ qua */ } }
   const A = () => state.answers;
+
+  // Nguồn truy cập: ?utm_source=... hoặc ?src=..., nếu không có thì lấy tên miền trang giới thiệu
+  function trafficSource() {
+    try {
+      const q = new URLSearchParams(location.search);
+      const v = q.get('utm_source') || q.get('src') || q.get('ref');
+      if (v) return v.slice(0, 60).replace(/[^\w.\-]/g, '');
+      if (document.referrer) {
+        const h = new URL(document.referrer).hostname.replace(/^(www|m|l|lm)\./, '');
+        if (h && h !== location.hostname) return h;
+      }
+    } catch (_) { /* bỏ qua */ }
+    return 'direct';
+  }
+  const SOURCE = trafficSource();
 
   /* ---------------- Gọi API ---------------- */
   async function api(url, body) {
@@ -38,7 +54,7 @@
     if (!state.id || state.completed) return saveChain;
     const payload = { answers: A(), step: state.step };
     saveChain = saveChain.then(() => api(`/api/responses/${state.id}`, payload)).catch((e) => {
-      if (e.status === 404 || e.status === 409) return; // phản hồi đã đóng / không tồn tại
+      if (e.status === 404 || e.status === 409) return;
       console.warn('Autosave lỗi, sẽ thử lại ở bước sau', e);
     });
     return saveChain;
@@ -67,6 +83,7 @@
   }
   const ROUND_BY_STEP = {};
   S.ROUNDS.forEach((r) => { ROUND_BY_STEP['round_' + r.key] = r; });
+  const aware = () => A().q2 === 'yes';
 
   function isAnswered(key) {
     const f = F[key]; const v = A()[key];
@@ -75,15 +92,40 @@
     if (f.type === 'grid') return !!v && f.items.every((_, i) => v[i + 1] !== undefined);
     return v !== undefined && v !== null && v !== '';
   }
-  function score() { return S.ROUNDS.reduce((s, r) => s + (A()[r.key] === r.best ? 1 : 0), 0); }
+  const ptsOf = (v) => (F.dc5c.options.find((o) => o.v === v) || {}).pts || 0;
+  function scores() {
+    const a = A();
+    const decision = S.MAIN_ROUNDS.reduce((s, r) => s + (a[r.questions[0]] === F[r.questions[0]].best ? 1 : 0), 0);
+    const calc = ['dc2b', 'dc3b', 'dc4b'].reduce((s, k) => s + (a[k] === F[k].best ? 1 : 0), 0);
+    const integrated = (a.dc5c || []).reduce((s, v) => s + ptsOf(v), 0);
+    return { decision, calc, integrated };
+  }
+
+  // Thứ tự phương án được đảo ngẫu nhiên một lần cho mỗi người (giữ "Tôi không chắc" ở cuối)
+  function orderedOptions(key) {
+    const f = F[key];
+    if (!f.shuffle) return f.options;
+    let ord = state.order[key];
+    const codes = f.options.map((o) => String(o.v));
+    if (!Array.isArray(ord) || ord.length !== codes.length || !codes.every((c) => ord.includes(c))) {
+      const move = f.options.filter((o) => !o.fixed).map((o) => String(o.v));
+      for (let i = move.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [move[i], move[j]] = [move[j], move[i]]; }
+      ord = move.concat(f.options.filter((o) => o.fixed).map((o) => String(o.v)));
+      state.order[key] = ord;
+      persist();
+    }
+    return ord.map((c) => f.options.find((o) => String(o.v) === c));
+  }
 
   /* ---------------- Danh sách bước (có phân nhánh) ---------------- */
   function steps() {
     const s = ['intro', 'privacy', 'screening', 'campaign_awareness'];
-    if (A().q2 === 'yes') s.push('campaign_channels', 'campaign_content', 'campaign_eval', 'campaign_recall', 'campaign_message');
+    if (aware()) s.push('campaign_channels', 'campaign_content', 'campaign_eval', 'campaign_recall');
     s.push('dc_intro');
     S.ROUNDS.forEach((r) => s.push('round_' + r.key));
-    s.push('intention', 'result');
+    s.push('intention');
+    if (aware()) s.push('campaign_message'); // Câu 11-13 hỏi sau Intention Check
+    s.push('result');
     return s;
   }
 
@@ -97,21 +139,23 @@
     // Câu 4 / Câu 6 chỉ hiện các phương án đã chọn ở Câu 3 / Câu 5
     if (key === 'q4' && a.q3 && a.q3.length) return F.q4.options.filter((o) => a.q3.includes(o.v) || o.v === 'dontremember');
     if (key === 'q6' && a.q5 && a.q5.length) return F.q6.options.filter((o) => a.q5.includes(o.v) || o.v === 'dontremember' || o.v === 'none');
-    return F[key].options;
+    return orderedOptions(key);
   }
   function qChoice(key, num, opt) {
     const o = opt || {};
     const f = F[key];
     const multi = f.type === 'multi';
     const v = A()[key];
-    const items = optionsFor(key).map((op) => {
+    const items = optionsFor(key).map((op, i) => {
       const on = multi ? (v || []).includes(op.v) : String(v) === String(op.v);
+      const letter = o.letters === 'position' ? LETTERS[i] : op.v;
       return `<button type="button" class="opt" role="${multi ? 'checkbox' : 'radio'}" aria-checked="${on}" data-q="${key}" data-v="${esc(op.v)}">`
-        + (o.letters ? `<span class="opt-letter">${esc(op.v)}</span>` : '<span class="opt-mark"></span>')
+        + (o.letters ? `<span class="opt-letter">${esc(letter)}</span>` : '<span class="opt-mark"></span>')
         + `<span class="opt-label">${esc(op.l)}</span></button>`;
     }).join('');
+    const counter = f.max ? `<div class="sel-count" data-selcount="${key}">Đã chọn <b>${(v || []).length}</b>/${f.max} phương án</div>` : '';
     return `<fieldset class="q" data-qwrap="${key}">${o.noTitle ? '' : title(key, num)}`
-      + `<div class="opts ${o.cols ? 'cols-2' : ''}" role="${multi ? 'group' : 'radiogroup'}">${items}</div>`
+      + `<div class="opts ${o.cols ? 'cols-2' : ''}" role="${multi ? 'group' : 'radiogroup'}">${items}</div>${counter}`
       + `<p class="q-err">${multi ? 'Vui lòng chọn ít nhất một phương án.' : 'Vui lòng chọn một phương án.'}</p></fieldset>`;
   }
   function qText(key, num, placeholder) {
@@ -123,7 +167,7 @@
   function scaleRow(key, item, labels, value) {
     const btns = labels.map((l, i) => `<button type="button" class="scale-btn" role="radio" aria-checked="${value === i + 1}" aria-label="${i + 1} - ${esc(l)}" title="${esc(l)}" data-q="${key}"${item ? ` data-item="${item}"` : ''} data-v="${i + 1}">${i + 1}</button>`).join('');
     return `<div class="likert-row ${labels.length === 5 ? 's5' : ''}" role="radiogroup">${btns}</div>`
-      + `<div class="scale-ends"><span>1 · ${esc(labels[0])}</span><span>${labels.length} · ${esc(labels[labels.length - 1])}</span></div>`
+      + `<div class="scale-ends"><span>${esc(labels[0])}</span><span>${esc(labels[labels.length - 1])}</span></div>`
       + `<div class="scale-picked" data-picked="${key}${item ? '-' + item : ''}">${value ? esc(labels[value - 1]) : ''}</div>`;
   }
   function qLikert(key, stmtHtml) {
@@ -139,20 +183,44 @@
   }
   function nav(o) {
     const opt = Object.assign({ back: true, next: 'TIẾP TỤC' }, o || {});
-    return `<div class="nav">${opt.back ? '<button type="button" class="btn btn-ghost" data-act="back">Quay lại</button>' : ''}<button type="button" class="btn btn-primary" data-act="next">${esc(opt.next)}</button></div>`;
+    return `<div class="nav">${opt.back && canGoBack() ? '<button type="button" class="btn btn-ghost" data-act="back">Quay lại</button>' : ''}<button type="button" class="btn btn-primary" data-act="next">${esc(opt.next)}</button></div>`;
   }
   const section = (label) => `<span class="eyebrow">${esc(label)}</span>`;
+  const speech = (name, say, cls) => `<div class="speaker ${cls || ''}">${ART.character(name)}${say ? `<div class="bubble">${esc(say)}</div>` : ''}</div>`;
+
+  /* ---------------- Thẻ tình huống ---------------- */
+  function productCard(p) {
+    return `<div class="product">
+      <div class="product-media">${ART.product(p)}${p.flash ? `<span class="flash">⚡ ${esc(p.flash)}</span>` : ''}</div>
+      <div class="product-info">
+        <div class="product-name">${esc(p.name)}</div>
+        <div class="price-row"><span class="price">${esc(p.price)}</span>${p.oldPrice ? `<s class="old-price">${esc(p.oldPrice)}</s>` : ''}</div>
+        ${p.installment ? `<div class="installment"><span>Mua trước trả sau</span><b>${esc(p.installment)}</b></div>` : ''}
+        ${(p.tags || []).map((t) => `<span class="ptag">${esc(t)}</span>`).join('')}
+        ${p.meta ? `<div class="pmeta">★ ${esc(p.meta)}</div>` : ''}
+      </div></div>`;
+  }
+  function infoTable(t) {
+    return `<div class="info-table">${t.title ? `<div class="it-title">${esc(t.title)}</div>` : ''}
+      <table><thead><tr>${t.head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead>
+      <tbody>${t.rows.map((r) => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+  function schedule(sc) {
+    return `<div class="info-table"><div class="it-title">${esc(sc.title)}</div>
+      <div class="sched">${sc.items.map((it) => `<div class="sched-item"><span class="si-label">${esc(it.label)}</span><span class="si-day">${esc(it.day)}</span><span class="si-sub">Ngày đến hạn</span><b>${esc(it.amount)}</b></div>`).join('')}</div>
+      <div class="sched-notes">${sc.notes.map((n) => `<div><span>${esc(n[0])}</span><b>${esc(n[1])}</b></div>`).join('')}</div></div>`;
+  }
 
   /* ---------------- Định nghĩa từng màn hình ---------------- */
   const STEPS = {
     intro: {
       noProgress: true,
       render: () => `<div class="hero">
-        <div class="art">${ART.mascot({ size: 210 })}</div>
+        <div class="hero-art">${ART.character('chi-tu', 'hero-char')}</div>
         <h1>TÍNH TRƯỚC KHI <span>TING</span></h1>
         <div class="tagline">${esc(T.tagline)}</div>
         ${T.intro.map((p) => `<p>${esc(p)}</p>`).join('')}
-        <div class="meta-row"><span class="chip">⏱ 7-10 phút</span><span class="chip">🔒 Ẩn danh</span><span class="chip">🎯 4 tình huống</span></div>
+        <div class="meta-row"><span class="chip">⏱ 7-10 phút</span><span class="chip">🔒 Ẩn danh</span><span class="chip">🛍 5 tình huống</span></div>
         <button type="button" class="btn btn-primary btn-block" data-act="next">BẮT ĐẦU</button>
       </div>`
     },
@@ -169,7 +237,7 @@
         ${nav({ next: 'ĐỒNG Ý & TIẾP TỤC' })}`,
       async onNext() {
         if (state.id) return true;
-        const r = await api('/api/responses');
+        const r = await api('/api/responses', { source: SOURCE });
         state.id = r.id;
         return true;
       }
@@ -188,119 +256,171 @@
     },
     campaign_awareness: {
       required: ['q2'],
-      render: () => `${section('Màn hình 02 · Chiến dịch')}
+      render: () => `${section('Màn hình 02 · Campaign Evaluation')}
         <h2 class="screen-title">Bạn có nhớ không?</h2>
         ${qText('q1', 'Câu 1.')}${qChoice('q2', 'Câu 2.')}${nav()}`
     },
     campaign_channels: {
       required: ['q3', 'q4'],
-      render: () => `${section('Chiến dịch · Kênh tiếp cận')}${qChoice('q3', 'Câu 3.')}${qChoice('q4', 'Câu 4.')}${nav()}`
+      render: () => `${section('Campaign · Kênh tiếp cận')}${qChoice('q3', 'Câu 3.')}${qChoice('q4', 'Câu 4.')}${nav()}`
     },
     campaign_content: {
       required: ['q5', 'q6', 'q7'],
-      render: () => `${section('Chiến dịch · Nội dung')}${qChoice('q5', 'Câu 5.')}${qChoice('q6', 'Câu 6.')}${qChoice('q7', 'Câu 7.')}${nav()}`
+      render: () => `${section('Campaign · Nội dung tiếp cận')}${qChoice('q5', 'Câu 5.')}${qChoice('q6', 'Câu 6.')}${qChoice('q7', 'Câu 7.')}${nav()}`
     },
     campaign_eval: {
       required: ['q8'],
-      render: () => `${section('Chiến dịch · Đánh giá')}${qGrid('q8', 'Câu 8.')}${nav()}`
+      render: () => `${section('Campaign · Đánh giá nội dung')}${qGrid('q8', 'Câu 8.')}${nav()}`
     },
     campaign_recall: {
-      required: ['q11'],
-      render: () => `${section('Chiến dịch · Ghi nhớ thông điệp')}${qText('q9', 'Câu 9.')}${qText('q10', 'Câu 10.', 'Ghi lại theo trí nhớ của bạn (có thể để trống nếu không nhớ)')}${qChoice('q11', 'Câu 11.')}${nav()}`
-    },
-    campaign_message: {
-      required: ['q12', 'q13'],
-      render: () => `${section('Chiến dịch · Hiểu thông điệp')}${qChoice('q12', 'Câu 12.', { letters: true })}${qChoice('q13', 'Câu 13.')}${nav()}`
+      required: [],
+      render: () => `${section('Campaign · Ghi nhớ')}${qText('q9', 'Câu 9.')}${qText('q10', 'Câu 10.', 'Ghi lại theo trí nhớ của bạn (có thể để trống nếu không nhớ)')}${nav()}`
     },
     dc_intro: {
       render: () => `${section('Màn hình 03 · Decision Check')}
-        <div class="art">${ART.mascot({ mood: 'think', bubble: '4 điều?', size: 170 })}</div>
-        <h2 class="screen-title center">${esc(T.dcTitle)}</h2>
-        ${T.dcIntro.map((p, i) => `<p class="${i === 0 ? 'lead' : ''}">${i === T.dcIntro.length - 1 ? `<b>${esc(p)}</b>` : esc(p)}</p>`).join('')}
-        <ol class="step-list">${S.ROUNDS.map((r) => `<li><b>${r.num}</b>${esc(r.code)}</li>`).join('')}</ol>
-        ${nav({ next: 'VÀO ROUND 01' })}`
+        ${speech('em-trai-nhay', 'Sẵn sàng chưa nè?', 'center')}
+        <h2 class="screen-title center">VÀO CUỘC THÔI!</h2>
+        <p class="lead">${esc(T.dcIntro)}</p>
+        <ol class="step-list">${S.ROUNDS.map((r) => `<li><b>${r.final ? 'FINAL' : 'ROUND ' + r.num}</b>${esc(r.title)}</li>`).join('')}</ol>
+        <ul class="rules">${T.dcRules.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+        ${nav({ next: 'BẮT ĐẦU TRẢI NGHIỆM' })}`
     },
     intention: {
       required: S.INT_ITEMS.map((i) => i.key),
       render: () => `${section('Màn hình 04 · Intention Check')}
+        ${speech('chi-ca', '', 'small')}
         <h2 class="screen-title">${esc(T.intTitle)}</h2>
-        ${T.intIntro.map((p) => `<p class="lead">${esc(p)}</p>`).join('')}
+        <p class="lead">${esc(T.intIntro)}</p>
         <p class="q-hint">1 = Hoàn toàn không đồng ý · 7 = Hoàn toàn đồng ý</p>
         ${S.INT_ITEMS.map((it, i) => qLikert(it.key, `<span class="idx">${i + 1}.</span>${esc(it.l)}`)).join('')}
-        ${nav({ next: 'XEM KẾT QUẢ' })}`,
-      async onNext() {
-        const r = await saveWith('complete');
-        state.completed = true;
-        state.serverScore = r.score;
-        return true;
-      }
+        ${nav({ next: aware() ? 'TIẾP TỤC' : 'XEM KẾT QUẢ' })}`
+    },
+    campaign_message: {
+      required: ['q11', 'q12', 'q13'],
+      render: () => `${section('Campaign · Thông điệp')}
+        <h2 class="screen-title">Một chút về thông điệp chiến dịch</h2>
+        ${qChoice('q11', 'Câu 11.')}${qChoice('q12', 'Câu 12.', { letters: true })}${qChoice('q13', 'Câu 13.')}
+        ${nav({ next: 'XEM KẾT QUẢ' })}`
     },
     result: {
-      render: () => {
-        const sc = score();
-        const res = S.RESULTS[sc];
-        const fb = A().feedback || '';
-        return `${section('Màn hình 05 · Kết quả')}
-          <div class="score-wrap">
-            <div class="score-ring" style="--p:${sc * 25}"><div><span>${sc}<small>/4</small></span></div></div>
-            <h2 class="result-title">${esc(res.title)}</h2>
-            <p class="lead">${esc(res.comment)}</p>
-          </div>
-          <div class="factors">${S.ROUNDS.map((r) => {
-            const ok = A()[r.key] === r.best;
-            return `<div class="factor ${ok ? '' : 'flag'}"><span class="f-icon">${ok ? '✓' : '!'}</span><h3>${esc(r.code)}</h3><p>${esc(r.card)}</p>${ok ? '' : '<span class="f-note">Cần tính thêm</span>'}</div>`;
-          }).join('')}</div>
-          <p class="small-note">${esc(T.scoreNote)}</p>
-          <fieldset class="q" data-qwrap="feedback" style="margin-top:18px">${title('feedback', '', true)}
-            <textarea class="text-input" data-text="feedback" maxlength="${S.TEXT_MAX}" placeholder="Góp ý của bạn...">${esc(fb)}</textarea>
-            <div class="char-count"><span data-count="feedback">${fb.length}</span>/${S.TEXT_MAX}</div>
-          </fieldset>
-          <div class="closing"><p>“${esc(T.closing)}”</p><div class="slogan">${esc(T.slogan)}</div></div>
-          ${nav({ back: false, next: 'HOÀN TẤT' })}`;
-      },
+      noBack: true,
+      render: renderResult,
       async onNext() {
+        if (!isAnswered('wf1')) {
+          const n = app.querySelector('[data-qwrap="wf1"]');
+          n.classList.add('has-err'); n.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          toast('Bạn chấm điểm trải nghiệm giúp mình nhé!');
+          return false;
+        }
         await saveWith('feedback');
-        state.feedbackSent = true;
         goTerminal('done');
         return false;
       }
     }
   };
 
-  // Màn hình 4 Round
+  // Màn hình 5 Round
   S.ROUNDS.forEach((r, idx) => {
     STEPS['round_' + r.key] = {
-      required: [r.key],
+      round: r,
+      required: r.questions.filter((k) => F[k].required),
       render: () => {
-        const v = A()[r.key];
-        return `<div class="round-head"><span class="round-no">ROUND <b>${r.num}</b> / 04</span>
+        const qs = r.questions.map((key, qi) => {
+          const f = F[key];
+          const num = key.toUpperCase().replace('DC', 'DC') + '.';
+          if (f.type === 'text') return qText(key, num, 'Chia sẻ ngắn lý do của bạn...');
+          return qChoice(key, num, { letters: f.type === 'single' ? 'position' : false }) + (qi < r.questions.length - 1 ? '<hr class="q-sep">' : '');
+        }).join('');
+        return `<div class="round-head"><span class="round-no">${r.final ? 'FINAL ROUND' : 'ROUND <b>' + r.num + '</b>'}<small>${r.num}/${S.ROUNDS.length}</small></span>
             <span class="dots" aria-hidden="true">${S.ROUNDS.map((_, i) => `<i class="${i < idx ? 'done' : i === idx ? 'on' : ''}"></i>`).join('')}</span></div>
-          <span class="round-tag">${esc(r.code)}</span>
           <h2 class="round-title">${esc(r.title)}</h2>
-          ${ART.round(r.key)}
-          <div class="context">${esc(r.context)}</div>
-          <fieldset class="q" data-qwrap="${r.key}"><legend class="q-title">${esc(r.question)}</legend>
-            <div class="opts" role="radiogroup">${r.options.map((o) => `<button type="button" class="opt" role="radio" aria-checked="${v === o.v}" data-q="${r.key}" data-v="${o.v}"><span class="opt-letter">${o.v}</span><span class="opt-label">${esc(o.l)}</span></button>`).join('')}</div>
-            <p class="q-err">Hãy chọn cách bạn sẽ xử lý tình huống này.</p>
-            <div class="feedback" data-feedback="${r.key}" ${v ? '' : 'hidden'}><span class="fb-icon">💡</span><span>${v ? esc(r.feedback[v]) : ''}</span></div>
-          </fieldset>
-          ${nav({ next: idx < S.ROUNDS.length - 1 ? 'ROUND TIẾP THEO' : 'TIẾP TỤC' })}`;
+          <div class="scene">${speech(r.character, r.say)}${productCard(r.product)}</div>
+          ${r.table ? infoTable(r.table) : ''}${r.schedule ? schedule(r.schedule) : ''}
+          <div class="context"><span class="ctx-label">Bối cảnh</span>${r.context.map((p) => `<p>${esc(p)}</p>`).join('')}</div>
+          ${qs}
+          ${nav({ next: r.final ? 'XÁC NHẬN LỰA CHỌN' : 'XÁC NHẬN & SANG ROUND TIẾP' })}`;
+      },
+      async onNext() {
+        if (!state.locked.includes(r.key)) {
+          await saveWith('round', { round: r.key });
+          state.locked.push(r.key);
+        }
+        return true;
       }
     };
   });
 
+  function renderResult() {
+    const a = A();
+    const sc = scores();
+    const res = S.RESULTS[sc.decision];
+    const calcRows = S.MAIN_ROUNDS.filter((r) => r.formula).map((r) => {
+      const key = r.questions[1];
+      const f = F[key];
+      const pick = f.options.find((o) => o.v === a[key]);
+      const right = f.options.find((o) => o.v === f.best);
+      const ok = a[key] === f.best;
+      return `<div class="calc ${ok ? 'ok' : 'miss'}"><div class="calc-head"><span class="calc-tag">Round ${r.num} · ${key.toUpperCase()}</span><span class="calc-mark">${ok ? '✓ Chính xác' : '✗ Chưa chính xác'}</span></div>
+        <div class="calc-row"><span>Bạn chọn</span><b>${esc(pick ? pick.l : '–')}</b></div>
+        <div class="calc-row"><span>Đáp án</span><b>${esc(right.l)}</b></div>
+        <div class="formula">${esc(r.formula)}</div></div>`;
+    }).join('');
+    const finalRound = S.ROUNDS.find((r) => r.final);
+    const chosen = (a.dc5c || []).map((v) => F.dc5c.options.find((o) => o.v === v)).filter(Boolean);
+    const fanpage = S.LINKS && S.LINKS.fanpage;
+    const wfLabels = F.wf1.options.map((o) => o.l);
+    return `${section('Màn hình 05 · Kết quả')}
+      <h2 class="screen-title center">${esc(T.resultTitle)}</h2>
+      <div class="score-wrap">
+        ${speech(sc.decision >= 3 ? 'chi-ba' : 'em-ut', sc.decision >= 3 ? 'Tính kỹ ghê!' : 'Tính lại chút nha!', 'center')}
+        <div class="score-big"><span>${sc.decision}</span><small>/4</small></div>
+        <p class="score-line">Bạn đã ưu tiên <b>${sc.decision}/4</b> yếu tố trong các tình huống vừa rồi.</p>
+        <h3 class="result-title">${esc(res.title)}</h3>
+        <p class="lead">${esc(res.comment)}</p>
+      </div>
+      <div class="factors">${S.MAIN_ROUNDS.map((r) => {
+        const ok = a[r.questions[0]] === F[r.questions[0]].best;
+        return `<div class="factor ${ok ? 'ok' : 'more'}">
+          <div class="f-top"><h4>${esc(r.factorName)}</h4><span class="f-status">${ok ? '✓ ' + esc(T.statusOk) : '! ' + esc(T.statusMore)}</span></div>
+          <p class="f-q">${esc(r.cardQuestion)}</p>
+          <p class="f-exp">${esc(r.feedback)}</p></div>`;
+      }).join('')}</div>
+      <h3 class="block-title">Kết quả tính toán <small>${sc.calc}/3 câu chính xác</small></h3>
+      <div class="calcs">${calcRows}</div>
+      <h3 class="block-title">Final Round · ${esc(finalRound.title)}</h3>
+      <div class="final-box">
+        <p>Bạn đã chọn <b>${chosen.length}</b> yếu tố ảnh hưởng nhiều nhất đến quyết định:</p>
+        <ul class="chosen">${chosen.map((o) => `<li class="${o.pts ? 'key' : ''}">${esc(o.l.replace(/\.$/, ''))}</li>`).join('')}</ul>
+        <p class="f-exp">${esc(finalRound.feedback)}</p>
+      </div>
+      <div class="closing"><div class="closing-title">${esc(T.closingTitle)}</div><p>${esc(T.closing)}</p><div class="slogan">${esc(T.slogan)}</div></div>
+      <p class="small-note">${esc(T.scoreNote)}</p>
+      <div class="wf">
+        <fieldset class="q" data-qwrap="wf1"><legend class="q-title"><span class="q-num">WF1.</span>${esc(F.wf1.label)}</legend>${scaleRow('wf1', null, wfLabels, a.wf1)}<p class="q-err">Vui lòng chọn mức độ hài lòng.</p></fieldset>
+        ${qText('wf2', 'WF2.', 'Góp ý của bạn...')}
+      </div>
+      <div class="end-actions">
+        ${fanpage ? `<a class="btn btn-ghost" href="${esc(fanpage)}" target="_blank" rel="noopener" data-act="fanpage">VỀ FANPAGE CHIẾN DỊCH</a>` : ''}
+        <button type="button" class="btn btn-ghost" data-act="share">CHIA SẺ WEBSITE</button>
+        <button type="button" class="btn btn-primary" data-act="next">KẾT THÚC</button>
+      </div>`;
+  }
+
   const TERMINAL = {
     ineligible: () => `<div class="center">
-        <div class="art">${ART.mascot({ mood: 'happy', bubble: 'Cảm ơn!', size: 190 })}</div>
+        ${speech('chi-ba', 'Cảm ơn bạn nha!', 'center')}
         <h2 class="screen-title">${esc(T.ineligibleTitle)}</h2>
         <p class="lead">${esc(T.ineligible)}</p>
-        <div class="slogan" style="color:var(--primary)">${esc(T.slogan)}</div></div>`,
+        <div class="slogan">${esc(T.slogan)}</div></div>`,
     done: () => `<div class="center">
-        <div class="art">${ART.mascot({ mood: 'wow', bubble: 'TING!', size: 200 })}</div>
+        ${speech('em-trai-nhay', 'TING!', 'center')}
         <h2 class="screen-title">${esc(T.doneTitle)}</h2>
         <p class="lead">${esc(T.done)}</p>
-        <div class="slogan" style="color:var(--primary)">${esc(T.slogan)}</div>
-        <button type="button" class="btn btn-ghost btn-block" data-act="restart" style="margin-top:18px">Về trang đầu</button></div>`
+        <div class="slogan">${esc(T.slogan)}</div>
+        <div class="end-actions">
+          ${S.LINKS && S.LINKS.fanpage ? `<a class="btn btn-ghost" href="${esc(S.LINKS.fanpage)}" target="_blank" rel="noopener">VỀ FANPAGE CHIẾN DỊCH</a>` : ''}
+          <button type="button" class="btn btn-ghost" data-act="share">CHIA SẺ WEBSITE</button>
+        </div></div>`
   };
 
   /* ---------------- Hiển thị ---------------- */
@@ -326,15 +446,17 @@
     progressEl.hidden = !!def.noProgress;
     const pctv = Math.max(0, Math.round(((idx - first) / (list.length - 1 - first)) * 100));
     progressFill.style.width = pctv + '%';
-    progressLabel.textContent = pctv + '%';
+    progressLabel.textContent = def.round ? `Round ${def.round.num}/${S.ROUNDS.length}` : pctv + '%';
     btnBackTop.hidden = !canGoBack();
   }
 
   function canGoBack() {
-    if (terminal || state.completed) return false;
+    if (terminal || state.completed || STEPS[state.step].noBack) return false;
     const list = steps();
     const idx = list.indexOf(state.step);
-    if (state.id) return idx > list.indexOf('screening') ? true : false;
+    const prev = STEPS[list[idx - 1]];
+    if (prev && prev.round && state.locked.includes(prev.round.key)) return false; // Round đã xác nhận không được sửa
+    if (state.id) return idx > list.indexOf('screening');
     return idx > 0;
   }
 
@@ -357,7 +479,7 @@
       const left = F.q8.items.filter((_, i) => v[i + 1] === undefined).length;
       toast(`Bạn còn ${left} nhận định chưa đánh giá.`);
     } else if (state.step.startsWith('round_')) {
-      toast('Hãy chọn một phương án để tiếp tục nhé!');
+      toast(missing.length > 1 ? `Bạn còn ${missing.length} câu chưa trả lời trong Round này.` : 'Hãy trả lời câu hỏi để xác nhận Round này nhé!');
     } else {
       toast(missing.length > 1 ? `Bạn còn ${missing.length} câu bắt buộc chưa trả lời.` : 'Bạn còn 1 câu bắt buộc chưa trả lời.');
     }
@@ -379,7 +501,12 @@
         if (go === false) return;
       }
       const list = steps();
-      state.step = list[list.indexOf(state.step) + 1];
+      const nextStep = list[list.indexOf(state.step) + 1];
+      if (nextStep === 'result' && !state.completed) {
+        await saveWith('complete');
+        state.completed = true;
+      }
+      state.step = nextStep;
       persist();
       autosave();
       render();
@@ -389,7 +516,7 @@
         toast('Phiên khảo sát đã kết thúc. Bắt đầu lại từ đầu nhé.');
         clearPersist(); state = fresh(); terminal = null; render();
       } else {
-        toast(e.status === 429 ? e.message : 'Không lưu được câu trả lời. Kiểm tra kết nối mạng và thử lại nhé.');
+        toast(e.status === 429 || e.status === 400 ? e.message : 'Không lưu được câu trả lời. Kiểm tra kết nối mạng và thử lại nhé.');
       }
     } finally {
       busy = false;
@@ -402,6 +529,14 @@
     state.step = list[list.indexOf(state.step) - 1];
     persist();
     render();
+  }
+
+  async function share() {
+    const url = location.origin + '/';
+    try {
+      if (navigator.share) { await navigator.share({ title: T.title, text: T.shareText, url }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(url); toast('Đã sao chép link website, gửi cho bạn bè nhé!'); } catch (_) { toast(url); }
   }
 
   /* ---------------- Chọn đáp án ---------------- */
@@ -423,9 +558,14 @@
       let arr = (a[key] || []).slice();
       if (arr.includes(val)) arr = arr.filter((x) => x !== val);
       else if ((f.exclusive || []).includes(val)) arr = [val];
-      else { arr = arr.filter((x) => !(f.exclusive || []).includes(x)); arr.push(val); }
+      else {
+        if (f.max && arr.length >= f.max) { toast(`Bạn chỉ chọn được tối đa ${f.max} phương án.`); return; }
+        arr = arr.filter((x) => !(f.exclusive || []).includes(x)); arr.push(val);
+      }
       a[key] = arr;
       btn.closest('.opts').querySelectorAll('.opt').forEach((b) => b.setAttribute('aria-checked', String(arr.includes(b.dataset.v))));
+      const counter = app.querySelector(`[data-selcount="${key}"] b`);
+      if (counter) counter.textContent = arr.length;
       // Câu phụ thuộc: cập nhật lại Câu 4 / Câu 6
       const dep = key === 'q3' ? 'q4' : key === 'q5' ? 'q6' : null;
       if (dep) {
@@ -437,13 +577,6 @@
       a[key] = val;
       setGroup(btn, val, null, key);
       if (key === 'q2' && val !== 'yes') Object.keys(F).forEach((k) => { if (F[k].aware) delete a[k]; });
-      const fbBox = app.querySelector(`[data-feedback="${key}"]`);
-      if (fbBox) {
-        const r = S.ROUNDS.find((x) => x.key === key);
-        fbBox.querySelector('span:last-child').textContent = r.feedback[val];
-        fbBox.hidden = false;
-        fbBox.style.animation = 'none'; void fbBox.offsetWidth; fbBox.style.animation = '';
-      }
     }
     const wrap = btn.closest('[data-qwrap]');
     if (wrap && (f.type !== 'grid' || isAnswered(key))) wrap.classList.remove('has-err');
@@ -462,9 +595,11 @@
     if (q) { choose(q); return; }
     const act = e.target.closest('[data-act]');
     if (!act) return;
-    if (act.dataset.act === 'next') next(act);
-    else if (act.dataset.act === 'back') back();
-    else if (act.dataset.act === 'restart') { terminal = null; state = fresh(); render(); }
+    const name = act.dataset.act;
+    if (name === 'next') next(act);
+    else if (name === 'back') back();
+    else if (name === 'share') share();
+    else if (name === 'fanpage' && state.completed) saveWith('feedback').catch(() => {}); // vẫn mở link bình thường
   });
   app.addEventListener('input', (e) => {
     const key = e.target.dataset.text;
@@ -480,5 +615,6 @@
   // Khôi phục bước đang làm dở
   if (!STEPS[state.step] || (state.step !== 'intro' && state.step !== 'privacy' && !state.id)) state = fresh();
   if (state.completed && state.step !== 'result') state.step = 'result';
+  if (!steps().includes(state.step)) state.step = state.id ? 'campaign_awareness' : 'intro';
   render(false);
 })();

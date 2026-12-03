@@ -1,88 +1,64 @@
-/* Hình minh họa dạng SVG (nhân vật "Ting" và minh họa từng Round).
- * Khi có bộ nhận diện/nhân vật chính thức của chiến dịch, thay các hàm dưới đây
- * bằng thẻ <img src="assets/..."> tương ứng.
+/* Hình minh họa: nhân vật chiến dịch (ảnh trong assets/characters) và hình sản phẩm dạng SVG cho từng Round.
+ * Muốn dùng ảnh sản phẩm thật: đặt ảnh vào public/assets/products/ và thêm `image: 'assets/products/ten-anh.webp'`
+ * vào `product` của Round tương ứng trong survey-config.js.
  */
 (function () {
   'use strict';
-  const INK = '#1F1A3D', ORANGE = '#FF5B2E', YELLOW = '#FFC531', MINT = '#1FB89A', CREAM = '#FFF6E9', PINK = '#FF9FB2';
+  const NAVY = '#1A1D33', PINK = '#F662DC', YELLOW = '#FFC24B', MINT = '#96FEB3', WHITE = '#FFFFFF';
 
-  function face(mood) {
-    const eyes = mood === 'think'
-      ? `<path d="M84 92h14M114 92h14" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>`
-      : `<circle cx="91" cy="92" r="8" fill="${INK}"/><circle cx="121" cy="92" r="8" fill="${INK}"/><circle cx="94" cy="89" r="2.6" fill="#fff"/><circle cx="124" cy="89" r="2.6" fill="#fff"/>`;
-    const mouth = mood === 'wow'
-      ? `<ellipse cx="106" cy="118" rx="8" ry="10" fill="${INK}"/>`
-      : mood === 'think'
-        ? `<path d="M96 120q10-6 20 0" stroke="${INK}" stroke-width="5" fill="none" stroke-linecap="round"/>`
-        : `<path d="M92 112q14 16 28 0" stroke="${INK}" stroke-width="5.5" fill="none" stroke-linecap="round"/>`;
-    return eyes + mouth + `<circle cx="80" cy="108" r="7" fill="${PINK}" opacity=".8"/><circle cx="132" cy="108" r="7" fill="${PINK}" opacity=".8"/>`;
-  }
-
-  function mascot(opts) {
-    const o = Object.assign({ mood: 'happy', bubble: 'TING!', size: 200 }, opts || {});
-    const bubble = o.bubble
-      ? `<g class="ting-bubble"><path d="M148 18h56a12 12 0 0 1 12 12v22a12 12 0 0 1-12 12h-30l-12 12 2-12h-16a12 12 0 0 1-12-12V30a12 12 0 0 1 12-12z" fill="${YELLOW}" stroke="${INK}" stroke-width="4"/><text x="176" y="49" text-anchor="middle" font-family="Baloo 2, sans-serif" font-weight="800" font-size="${o.bubble.length <= 5 ? 20 : 15}" fill="${INK}">${o.bubble}</text></g>`
-      : '';
-    return `<svg class="mascot" viewBox="0 0 230 230" width="${o.size}" height="${o.size}" role="img" aria-label="Nhân vật Ting">
-      <ellipse cx="106" cy="214" rx="56" ry="9" fill="${INK}" opacity=".12"/>
-      <path d="M40 120q-22 6-22 26" stroke="${INK}" stroke-width="7" fill="none" stroke-linecap="round"/>
-      <path d="M172 120q24-4 26-30" stroke="${INK}" stroke-width="7" fill="none" stroke-linecap="round"/>
-      <circle cx="198" cy="86" r="9" fill="${ORANGE}" stroke="${INK}" stroke-width="4"/>
-      <rect x="44" y="38" width="124" height="166" rx="26" fill="${INK}"/>
-      <rect x="54" y="52" width="104" height="138" rx="16" fill="${CREAM}"/>
-      <rect x="92" y="43" width="28" height="5" rx="2.5" fill="#4B4570"/>
-      <path d="M54 68a16 16 0 0 1 16-16h72a16 16 0 0 1 16 16v4H54z" fill="${ORANGE}"/>
-      ${face(o.mood)}
-      <rect x="74" y="146" width="64" height="26" rx="13" fill="${MINT}"/>
-      <text x="106" y="165" text-anchor="middle" font-family="Baloo 2, sans-serif" font-weight="800" font-size="16" fill="#fff">TÍNH</text>
-      ${bubble}
-    </svg>`;
-  }
-
-  const wrap = (inner, label) => `<svg class="round-art" viewBox="0 0 320 170" role="img" aria-label="${label}">${inner}</svg>`;
-
-  const ROUND = {
-    need: () => wrap(`
-      <rect x="0" y="0" width="320" height="170" rx="22" fill="#FFE7D6"/>
-      <g transform="translate(70 30)">
-        <path d="M10 80V62a50 50 0 0 1 100 0v18" stroke="${INK}" stroke-width="10" fill="none" stroke-linecap="round"/>
-        <rect x="0" y="70" width="30" height="50" rx="12" fill="${ORANGE}" stroke="${INK}" stroke-width="5"/>
-        <rect x="90" y="70" width="30" height="50" rx="12" fill="${ORANGE}" stroke="${INK}" stroke-width="5"/>
-      </g>
-      <g transform="translate(200 26) rotate(10)">
-        <path d="M0 14L14 0h62a8 8 0 0 1 8 8v40a8 8 0 0 1-8 8H14L0 42z" fill="${YELLOW}" stroke="${INK}" stroke-width="4"/>
-        <circle cx="16" cy="28" r="5" fill="${INK}"/>
-        <text x="50" y="37" text-anchor="middle" font-family="Baloo 2, sans-serif" font-weight="800" font-size="24" fill="${INK}">-30%</text>
-      </g>
-      <g transform="translate(30 112)"><circle r="18" fill="#fff" stroke="${INK}" stroke-width="4"/><text y="7" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="22" fill="${ORANGE}">?</text></g>`, 'Tai nghe đang giảm giá 30%'),
-
-    total_cost: () => wrap(`
-      <rect x="0" y="0" width="320" height="170" rx="22" fill="#E3F6F1"/>
-      ${[0, 1, 2].map((i) => `<g transform="translate(${28 + i * 74} 50)"><rect width="62" height="56" rx="12" fill="#fff" stroke="${INK}" stroke-width="4"/><text x="31" y="26" text-anchor="middle" font-family="Be Vietnam Pro" font-weight="700" font-size="11" fill="#6B6688">KỲ ${i + 1}</text><text x="31" y="46" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="19" fill="${INK}">200K</text></g>${i < 2 ? `<text x="${97 + i * 74}" y="86" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="20" fill="${INK}">+</text>` : ''}`).join('')}
-      <text x="250" y="86" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="22" fill="${INK}">=</text>
-      <g transform="translate(262 52)"><circle cx="24" cy="26" r="26" fill="${ORANGE}" stroke="${INK}" stroke-width="4"/><text x="24" y="36" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="28" fill="#fff">?</text></g>
-      <text x="160" y="140" text-anchor="middle" font-family="Be Vietnam Pro" font-weight="600" font-size="13" fill="#4B4570">+ phí phát sinh (nếu có)</text>`, 'Ba kỳ thanh toán 200 nghìn đồng'),
-
-    affordability: () => wrap(`
-      <rect x="0" y="0" width="320" height="170" rx="22" fill="#FFF3CC"/>
-      <g transform="translate(40 40)">
-        <rect width="120" height="86" rx="16" fill="${ORANGE}" stroke="${INK}" stroke-width="5"/>
-        <rect x="70" y="28" width="58" height="32" rx="10" fill="${YELLOW}" stroke="${INK}" stroke-width="5"/>
-        <circle cx="90" cy="44" r="6" fill="${INK}"/>
-        <text x="14" y="76" font-family="Baloo 2" font-weight="800" font-size="15" fill="#fff">5.000.000đ</text>
-      </g>
-      ${[['Ăn uống', 18], ['Đi lại', 50], ['Học tập', 82], ['BNPL', 114]].map(([t, y]) => `<g transform="translate(188 ${y})"><rect width="104" height="26" rx="13" fill="${t === 'BNPL' ? MINT : '#fff'}" stroke="${INK}" stroke-width="3"/><text x="52" y="18" text-anchor="middle" font-family="Be Vietnam Pro" font-weight="700" font-size="12" fill="${t === 'BNPL' ? '#fff' : INK}">− ${t}</text></g>`).join('')}`, 'Thu nhập 5 triệu và các khoản chi'),
-
-    repayment: () => wrap(`
-      <rect x="0" y="0" width="320" height="170" rx="22" fill="#ECE8FF"/>
-      <g transform="translate(46 24)">
-        <rect width="150" height="124" rx="16" fill="#fff" stroke="${INK}" stroke-width="5"/>
-        <path d="M0 16a16 16 0 0 1 16-16h118a16 16 0 0 1 16 16v20H0z" fill="${ORANGE}"/>
-        <rect x="30" y="-10" width="10" height="22" rx="5" fill="${INK}"/><rect x="110" y="-10" width="10" height="22" rx="5" fill="${INK}"/>
-        ${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<rect x="${16 + (i % 4) * 32}" y="${50 + Math.floor(i / 4) * 34}" width="22" height="22" rx="6" fill="${i === 2 || i === 6 ? YELLOW : '#F1EEF9'}" stroke="${i === 2 || i === 6 ? INK : 'none'}" stroke-width="3"/>`).join('')}
-      </g>
-      <g transform="translate(226 44)"><path d="M10 0h56l-6 20h-50z" fill="${MINT}" stroke="${INK}" stroke-width="4"/><text x="36" y="58" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="34" fill="${INK}">✈</text><text x="36" y="98" text-anchor="middle" font-family="Be Vietnam Pro" font-weight="700" font-size="12" fill="#4B4570">tháng tới</text></g>`, 'Lịch thanh toán và chuyến đi tháng tới')
+  const CHARACTERS = {
+    'chi-ba': 'Chị Ba', 'chi-ba-can': 'Chị Ba', 'chi-ca': 'Chị Cả', 'chi-ca-lich': 'Chị Cả',
+    'chi-tu': 'Chị Tư', 'em-trai': 'Em Trai', 'em-trai-nhay': 'Em Trai', 'em-ut': 'Em Út'
   };
+  function character(name, cls) {
+    return `<img class="char ${cls || ''}" src="assets/characters/${name}.webp" alt="Nhân vật ${CHARACTERS[name] || ''}" decoding="async">`;
+  }
 
-  window.ART = { mascot, round: (key) => (ROUND[key] ? ROUND[key]() : '') };
+  const s = `stroke="${NAVY}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"`;
+  const PRODUCTS = {
+    headphones: `
+      <path d="M52 92V76a48 48 0 0 1 96 0v16" fill="none" ${s} stroke-width="11"/>
+      <path d="M52 92V76a48 48 0 0 1 96 0v16" fill="none" stroke="${PINK}" stroke-width="4"/>
+      <rect x="34" y="82" width="34" height="50" rx="14" fill="${PINK}" ${s}/>
+      <rect x="132" y="82" width="34" height="50" rx="14" fill="${PINK}" ${s}/>
+      <rect x="44" y="94" width="12" height="26" rx="6" fill="${YELLOW}"/>
+      <rect x="144" y="94" width="12" height="26" rx="6" fill="${YELLOW}"/>
+      <path d="M100 52v-8M86 56l-4-7M114 56l4-7" ${s} stroke-width="4"/>`,
+    sneaker: `
+      <path d="M26 112c0-14 6-30 14-38 6 6 18 9 30 6l14-18c10 10 30 26 58 32 18 4 32 10 32 22v8H26z" fill="${WHITE}" ${s}/>
+      <path d="M26 112h148v10a6 6 0 0 1-6 6H32a6 6 0 0 1-6-6z" fill="${MINT}" ${s}/>
+      <path d="M84 62c8 10 22 22 38 28" fill="none" ${s} stroke-width="4"/>
+      <path d="M78 74l10 4M86 66l10 4M70 82l10 4" ${s} stroke-width="4"/>
+      <path d="M118 92c12 4 26 6 38 6" fill="none" stroke="${PINK}" stroke-width="7" stroke-linecap="round"/>`,
+    speaker: `
+      <rect x="48" y="30" width="104" height="104" rx="22" fill="${NAVY}" ${s}/>
+      <circle cx="100" cy="92" r="28" fill="${PINK}" ${s}/>
+      <circle cx="100" cy="92" r="11" fill="${YELLOW}" ${s} stroke-width="4"/>
+      <circle cx="100" cy="50" r="8" fill="${MINT}"/>
+      <path d="M164 64q10 14 0 28M174 56q16 22 0 44" fill="none" stroke="${PINK}" stroke-width="5" stroke-linecap="round"/>
+      <path d="M36 64q-10 14 0 28M26 56q-16 22 0 44" fill="none" stroke="${PINK}" stroke-width="5" stroke-linecap="round"/>`,
+    backpack: `
+      <path d="M82 32a18 18 0 0 1 36 0" fill="none" ${s} stroke-width="7"/>
+      <rect x="52" y="34" width="96" height="108" rx="30" fill="${YELLOW}" ${s}/>
+      <path d="M52 70a30 30 0 0 1 30-30h36a30 30 0 0 1 30 30v6H52z" fill="${PINK}" ${s}/>
+      <rect x="72" y="96" width="56" height="34" rx="10" fill="${WHITE}" ${s}/>
+      <path d="M72 108h56" ${s} stroke-width="4"/>
+      <rect x="94" y="72" width="12" height="14" rx="4" fill="${NAVY}"/>`,
+    tablet: `
+      <rect x="40" y="24" width="120" height="116" rx="16" fill="${NAVY}" ${s}/>
+      <rect x="50" y="36" width="100" height="90" rx="8" fill="${MINT}"/>
+      <rect x="60" y="48" width="48" height="8" rx="4" fill="${NAVY}" opacity=".7"/>
+      <rect x="60" y="64" width="80" height="6" rx="3" fill="${WHITE}"/>
+      <rect x="60" y="76" width="64" height="6" rx="3" fill="${WHITE}"/>
+      <rect x="60" y="92" width="34" height="24" rx="6" fill="${PINK}"/>
+      <rect x="100" y="92" width="40" height="24" rx="6" fill="${YELLOW}"/>
+      <circle cx="100" cy="132" r="3" fill="${WHITE}"/>`
+  };
+  function product(p) {
+    if (p.image) return `<img class="product-img" src="${p.image}" alt="${p.name}" decoding="async">`;
+    return `<svg class="product-art" viewBox="0 0 200 160" role="img" aria-label="${p.name}">
+      <circle cx="100" cy="84" r="70" fill="${WHITE}" opacity=".55"/>${PRODUCTS[p.art] || ''}</svg>`;
+  }
+
+  window.ART = { character, product };
 })();

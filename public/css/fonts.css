@@ -1,0 +1,8 @@
+/* Font chính thức của chiến dịch.
+ * 1. Đặt file font vào public/assets/fonts/ với đúng tên bên dưới (.woff2 khuyến nghị, hoặc .ttf/.otf rồi sửa đuôi).
+ * 2. Bỏ chú thích dòng <link rel="stylesheet" href="css/fonts.css"> trong public/index.html.
+ * Nếu chưa có font, giao diện tự dùng Baloo 2 / Be Vietnam Pro thay thế.
+ */
+@font-face { font-family: 'SVN-Whimsy'; src: url('../assets/fonts/SVN-Whimsy.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Kien-Bestoom'; src: url('../assets/fonts/Kien-Bestoom-Regular.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'iCel Stabile'; src: url('../assets/fonts/iCel-Stabile.woff2') format('woff2'); font-display: swap; }
