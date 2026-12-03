@@ -440,6 +440,8 @@ textarea.text-input:focus { outline: none; border-color: var(--navy); box-shadow
   .product-art, .product-img { max-height: 150px; }
   .end-actions { grid-template-columns: 1fr 1fr; }
   .end-actions .btn-primary { grid-column: 1 / -1; }
+  /* Chưa có link Fanpage: nút Chia sẻ đứng một mình thì kéo đủ chiều ngang */
+  .end-actions .btn-ghost:first-child:nth-last-child(2), .end-actions > :only-child { grid-column: 1 / -1; }
 }
 @media (max-width: 400px) {
   .likert-row { gap: 4px; }
