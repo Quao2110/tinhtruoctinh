@@ -44,7 +44,8 @@ Mật khẩu được tạo ngẫu nhiên và ghi vào file `admin-password.txt`
 
 ```
 public/                      Giao diện (file tĩnh)
-  index.html, css/, js/      Khảo sát (js/app.js = luồng, js/art.js = hình minh họa SVG)
+  index.html, css/, js/      Khảo sát (js/app.js = luồng, js/art.js = nhân vật + hình sản phẩm)
+  assets/characters/         Ảnh nhân vật chiến dịch (WebP)
   shared/survey-config.js    Toàn bộ nội dung câu hỏi, phương án, phản hồi Round, lời nhận xét kết quả (dùng chung giao diện + server)
   admin/                     Admin Dashboard (export.js tạo file .xlsx/.csv ngay trên trình duyệt)
 src/worker.js                API trên Cloudflare Workers
@@ -57,31 +58,44 @@ wrangler.toml                Cấu hình Cloudflare
 
 **Sửa nội dung:** chỉ cần sửa `public/shared/survey-config.js` rồi `npm run deploy`. Không đổi giá trị `v` (mã lưu trữ) sau khi đã thu thập dữ liệu.
 
-**Thay hình ảnh nhận diện:** nhân vật và hình minh họa hiện là SVG tạm trong `public/js/art.js`. Khi có nhân vật, bộ màu và font chính thức, đặt ảnh vào `public/assets/` và thay các hàm trong `art.js`; màu và font chỉnh ở đầu `public/css/style.css` (`:root`).
+**Link Fanpage:** điền vào `LINKS.fanpage` trong `public/shared/survey-config.js` (để trống thì nút “VỀ FANPAGE CHIẾN DỊCH” được ẩn).
+
+**Nhân vật:** ảnh trong `public/assets/characters/` (đã cắt nền, chuyển WebP từ bộ Key Character). Lời thoại của nhân vật ở từng Round là trường `say` trong file cấu hình.
+
+**Hình sản phẩm:** đang là SVG trong `public/js/art.js`. Muốn dùng ảnh thật, đặt ảnh vào `public/assets/products/` và thêm `image: 'assets/products/ten-anh.webp'` vào `product` của Round tương ứng.
+
+**Font chiến dịch** (SVN-Whimsy, Kien-Bestoom, iCel Stabile): đặt file `.woff2` vào `public/assets/fonts/` đúng tên trong `public/css/fonts.css`, rồi bỏ chú thích dòng `fonts.css` trong `public/index.html`. Khi chưa có font, giao diện dùng Baloo 2 / Be Vietnam Pro.
+
+**Nguồn truy cập:** gắn `?utm_source=ten-kenh` (hoặc `?src=`) vào link chia sẻ, ví dụ `.../?utm_source=tiktok`. Nếu không có, hệ thống lấy tên miền trang giới thiệu hoặc ghi `direct`.
 
 ## Logic khảo sát
 
-Introduction → Quyền riêng tư (phải đồng ý) → Screening → Campaign Evaluation → Decision Check (4 Round) → Intention Check → Result & Feedback.
+Introduction → Quyền riêng tư (phải đồng ý) → Screening → Campaign Evaluation (Câu 1-10) → Decision Check (Round 1-4 + Final Round) → Intention Check → Câu 11-13 (chỉ người đã tiếp cận) → Result & Website Feedback.
 
 - Không đạt 1 trong 3 tiêu chí sàng lọc → cảm ơn, kết thúc, lưu là **Invalid**.
-- Câu 2 chọn “Chưa từng” hoặc “Không chắc/Không nhớ” → bỏ qua Câu 3-13, sang thẳng Decision Check (vẫn được tính trong Decision Check và Intention Check).
-- Câu 4 và Câu 6 chỉ hiện các phương án đã chọn ở Câu 3 và Câu 5 (cộng “Không nhớ rõ” / “Không có nội dung nào đặc biệt ấn tượng”).
-- Tự động lưu sau mỗi màn hình, đồng thời lưu trên trình duyệt nên tải lại trang không mất dữ liệu.
-- Phản hồi được đánh dấu **Completed** khi bấm “XEM KẾT QUẢ” ở Intention Check (đã trả lời đủ câu bắt buộc). Góp ý ở màn hình Kết quả được lưu khi bấm HOÀN TẤT. Gửi lặp lại không tạo bản ghi trùng.
-- Điểm Decision Check được server tự tính lại từ lựa chọn, không lấy từ trình duyệt.
+- Câu 2 chọn “Chưa từng” hoặc “Không chắc/Không nhớ” → bỏ qua Câu 3-13, sang thẳng Decision Check (vẫn làm Decision Check và Intention Check).
+- Câu 11-13 (nhận diện và hiểu thông điệp) hỏi **sau** Intention Check để không gợi ý đáp án trước các tình huống.
+- Câu 4 và Câu 6 chỉ hiện các phương án đã chọn ở Câu 3 và Câu 5.
+- Decision Check: phương án được đảo thứ tự ngẫu nhiên cho từng người (“Tôi không chắc” luôn ở cuối), chấm theo mã phương án gốc. Bấm xác nhận là Round bị khóa (server giữ lựa chọn đầu tiên, không sửa được). Không hiện đáp án/điểm giữa các Round; kết quả chỉ hiện ở cuối.
+- **Decision Score** = DC1 + DC2 + DC3 + DC4 (0-4). **Calculation Score** = DC2B + DC3B + DC4B (0-3). **Integrated Score** = tổng điểm các yếu tố chọn ở DC5C (0-4). Ba điểm lưu và phân tích riêng, không cộng chung. Điểm do server tự tính.
+- Phản hồi được đánh dấu **Completed** khi xong câu bắt buộc cuối cùng (Intention Check, hoặc Câu 13 với người đã tiếp cận). WF1/WF2 lưu khi bấm KẾT THÚC. Gửi lặp lại không tạo bản ghi trùng.
+- Tự động lưu sau mỗi màn hình/Round, đồng thời lưu trên trình duyệt nên tải lại trang không mất dữ liệu.
 
 ## Định nghĩa chỉ số trên Dashboard
 
-- **Phản hồi hợp lệ**: đạt cả 3 tiêu chí sàng lọc. **Không hợp lệ**: không đạt. **Hoàn thành**: hợp lệ và đã làm xong Intention Check. **Chưa hoàn thành**: còn đang làm hoặc bỏ dở.
-- Chỉ số Campaign, Decision, Intention tính trên phản hồi **hợp lệ đã hoàn thành**. Các chỉ số đánh giá chiến dịch (Câu 3-13) tính trên nhóm đã tiếp cận.
-- **Awareness Rate** = % chọn “Đã từng” ở Câu 2. **Message Recall** = % “Đã từng” ở Câu 11. **Message Understanding Rate** = % chọn B ở Câu 12.
-- **INT Score** = trung bình INT1-INT3. **Positive Intention Rate** = % có INT Score ≥ 5 (có thể đổi `POSITIVE_INTENTION_MIN` trong file cấu hình).
+Mỗi nhóm chỉ số chỉ dùng phản hồi **hợp lệ** đã hoàn thành module tương ứng (cỡ mẫu n hiển thị cạnh từng chỉ số). Câu bị bỏ qua theo logic không tính là 0. Bộ lọc áp dụng cho mọi tab.
+
+- **Full 4-Factor Consideration Rate** = số người đạt 4/4 / số người hoàn thành 4 Round chính.
+- **Overall Intention Mean** = tổng INT_Mean / số người hoàn thành Intention Check. INT_Mean = (INT1 + INT2 + INT3) / 3. **Positive** ≥ 5, **Strong** ≥ 6.
+- **Unaided Awareness**: Câu 1 có nhắc đến chiến dịch (so khớp từ khóa `CAMPAIGN_KEYWORDS`, nên đọc lại câu trả lời mở để xác nhận). **Aided Awareness**: Câu 2 = “Đã từng”.
+- **Message Recall**: Câu 10 nhắc lại được thông điệp (có cả “tính” và “ting”). **Message Recognition**: Câu 11 = “Đã từng”. **Message Understanding**: Câu 12 chọn B.
+- KPI: **400 Tool Completions** (hoàn thành toàn bộ) và **200 Full Decision Check Participants** (hoàn thành cả 5 Round); đổi mục tiêu ở `KPI` trong file cấu hình.
 
 ## Xuất dữ liệu
 
 Tab **Dữ liệu** (vai trò admin): lọc theo trạng thái, nhóm tuổi, khu vực, trải nghiệm BNPL, tiếp cận chiến dịch, khoảng ngày; xuất **.xlsx** (kèm sheet *Codebook* mô tả từng cột) hoặc **.csv** (UTF-8, mở được bằng Excel).
 
-Mỗi câu hỏi là một cột. Câu nhiều lựa chọn có thêm cột 0/1 cho từng phương án (ví dụ `Campaign_Channels_TikTok`), thang đo lưu dạng số, câu bỏ qua để trống. Thời gian theo giờ Việt Nam (UTC+7). Dùng trực tiếp được trong Excel và SPSS.
+Mỗi Response ID là một dòng, mỗi câu hỏi và chỉ số là một cột. Câu nhiều lựa chọn có thêm cột 0/1 cho từng phương án (ví dụ `Campaign_Channels_TikTok`), thang đo lưu dạng số, câu bỏ qua để trống. Thời gian theo giờ Việt Nam (UTC+7). Dùng trực tiếp được trong Excel và SPSS.
 
 ## Sao lưu dữ liệu
 
