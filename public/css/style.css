@@ -176,12 +176,13 @@ p { margin: 0 0 .8em; }
 .hero h1 span { animation: ting 4s ease-in-out 1.6s infinite; }
 .btn-home { margin-top: 14px; }
 
-/* Máy tính màn rộng: nhân vật dẫn đường đứng to bên ngoài khung, bên trái hoặc phải */
+/* Máy tính màn rộng: nhân vật dẫn đường đứng to bên ngoài khung (ngang đầu khung), bên trái hoặc phải.
+   Chỉ dùng cho các màn câu hỏi; màn Round/kết quả/cảm ơn giữ nhân vật trong khung vì là một phần nội dung. */
 .side-guide { display: none; }
 @media (min-width: 1280px) {
   .card .guide { display: none; }
-  .side-guide { display: block; position: fixed; left: 0; right: 0; bottom: 0; height: 0; z-index: 5; pointer-events: none; }
-  .side-guide .guide { position: absolute; bottom: 28px; width: 300px; display: flex; flex-direction: column; align-items: center; gap: 14px; margin: 0; padding: 0; overflow: visible; pointer-events: auto; }
+  .side-guide { display: block; position: fixed; left: 0; right: 0; top: 0; height: 0; z-index: 5; pointer-events: none; }
+  .side-guide .guide { position: absolute; top: 112px; width: 300px; display: flex; flex-direction: column; align-items: center; gap: 14px; margin: 0; padding: 0; overflow: visible; pointer-events: auto; }
   .side-guide .guide.from-l { left: calc((50% - 320px) / 2 - 150px); }
   .side-guide .guide.from-r { right: calc((50% - 320px) / 2 - 150px); }
   .side-guide .guide .char { width: auto; max-width: none; height: min(300px, 42vh); transform-origin: 50% 100%; cursor: pointer; -webkit-tap-highlight-color: transparent; }
