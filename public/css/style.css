@@ -308,7 +308,9 @@ textarea.text-input:focus { outline: none; border-color: var(--navy); box-shadow
 
 /* Thang đo (Likert / mức độ) */
 .likert { background: #FFF9FD; border: 1.5px solid var(--line); border-radius: var(--radius-sm); padding: 14px 12px 12px; margin-bottom: 12px; }
-.likert-stmt { font-weight: 600; margin-bottom: 10px; }
+/* legend đặt float để nằm trong khung (mặc định legend nằm đè lên viền fieldset) */
+.likert-stmt { font-weight: 600; margin-bottom: 10px; float: left; width: 100%; padding: 0; }
+.likert-stmt + * { clear: both; }
 .likert-stmt .idx { font-family: var(--font-sub); font-weight: 800; color: var(--pink-ink); margin-right: 4px; }
 .likert-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
 .likert-row.s5 { grid-template-columns: repeat(5, 1fr); }
@@ -336,7 +338,7 @@ textarea.text-input:focus { outline: none; border-color: var(--navy); box-shadow
 /* ---------- Decision Check ---------- */
 .step-list { list-style: none; padding: 0; margin: 14px 0 12px; display: grid; gap: 8px; }
 .step-list li { display: flex; gap: 10px; align-items: center; background: var(--pink-soft); border-radius: 12px; padding: 10px 12px; font-weight: 700; font-size: 14.5px; }
-.step-list li b { font-family: var(--font-sub); font-size: 12px; letter-spacing: .5px; background: var(--navy); color: var(--yellow); border-radius: 8px; padding: 2px 8px; min-width: 74px; text-align: center; }
+.step-list li b { font-family: var(--font-sub); font-size: 12px; letter-spacing: .5px; background: var(--navy); color: var(--yellow); border-radius: 8px; padding: 3px 10px; min-width: 84px; text-align: center; white-space: nowrap; flex: none; }
 .rules { margin: 0 0 6px; padding-left: 20px; color: var(--navy-2); font-size: 14.5px; }
 .rules li { margin-bottom: 4px; }
 
@@ -441,8 +443,8 @@ textarea.text-input:focus { outline: none; border-color: var(--navy); box-shadow
 .nav { display: flex; gap: 10px; margin-top: 8px; padding-top: 14px; border-top: 1.5px dashed var(--line); }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; color: var(--navy);
-  min-height: 52px; padding: 0 18px; border-radius: 16px; cursor: pointer; text-align: center;
-  font-family: var(--font-sub); font-weight: 800; font-size: 17px; letter-spacing: .4px; line-height: 1.2;
+  min-height: 52px; padding: 6px 18px; border-radius: 16px; cursor: pointer; text-align: center;
+  font-family: var(--font-sub); font-weight: 800; font-size: 17px; letter-spacing: .4px; line-height: 1.85;
   border: 2px solid var(--navy); transition: transform .1s, box-shadow .1s, background .15s;
 }
 .btn-primary { flex: 1; background: var(--pink); box-shadow: 0 4px 0 var(--navy); }
@@ -497,7 +499,7 @@ textarea.text-input:focus { outline: none; border-color: var(--navy); box-shadow
   .scene .bubble { order: 2; align-self: center; }
   .scene .bubble::after { left: -9px; top: 50%; bottom: auto; margin: -7px 0 0; border-right: 0; border-left: 2px solid var(--navy); }
   .product { grid-template-columns: 104px 1fr; }
-  .btn { font-size: 15.5px; padding: 0 12px; }
+  .btn { font-size: 14px; padding: 6px 10px; }
   .speaker.center .char { height: 170px; }
 }
 @media (prefers-reduced-motion: reduce) {
