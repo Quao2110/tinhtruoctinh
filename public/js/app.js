@@ -120,11 +120,7 @@
       + (F[key].hint ? `<p class="q-hint">${esc(F[key].hint)}</p>` : '');
   }
   function optionsFor(key) {
-    const a = A();
-    // Câu 4 / Câu 7 chỉ hiện các phương án đã chọn ở Câu 3 / Câu 6
-    if (key === 'q4' && a.q3 && a.q3.length) return F.q4.options.filter((o) => a.q3.includes(o.v) || o.v === 'dontremember');
-    if (key === 'q7' && a.q6 && a.q6.length) return F.q7.options.filter((o) => a.q6.includes(o.v) || o.v === 'dontremember' || o.v === 'none');
-    return F[key].options;
+    return F[key].options; // Câu 4 / Câu 7 hiện đủ mọi phương án, không lọc theo Câu 3 / Câu 6
   }
   function qChoice(key, num, opt) {
     const o = opt || {};
@@ -612,13 +608,6 @@
       btn.closest('.opts').querySelectorAll('.opt').forEach((b) => b.setAttribute('aria-checked', String(arr.includes(b.dataset.v))));
       const counter = app.querySelector(`[data-selcount="${key}"] b`);
       if (counter) counter.textContent = arr.length;
-      // Câu phụ thuộc: cập nhật lại Câu 4 / Câu 7
-      const dep = key === 'q3' ? 'q4' : key === 'q6' ? 'q7' : null;
-      if (dep) {
-        if (a[dep] !== undefined && !optionsFor(dep).some((o) => o.v === a[dep])) delete a[dep];
-        const node = app.querySelector(`[data-qwrap="${dep}"]`);
-        if (node) node.outerHTML = qChoice(dep, dep === 'q4' ? 'Câu 4.' : 'Câu 7.');
-      }
     } else {
       a[key] = val;
       setGroup(btn, val, null, key);
