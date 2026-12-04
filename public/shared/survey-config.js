@@ -26,11 +26,12 @@
   ];
 
   const CONTENT = [
-    { v: 'film', key: 'Animation_Film', l: 'Animation Film - Phim hoạt hình' },
+    { v: 'film', key: 'Animation_Film', l: 'Phim hoạt hình “Tiêu Xài, “Xiêu” Tài”' },
     { v: 'ost', key: 'OST', l: 'OST “Tính Tịch Tình Ting”' },
     { v: 'post', key: 'Fanpage_Post', l: 'Bài đăng hình ảnh/bài viết trên Fanpage' },
     { v: 'video', key: 'Short_Video', l: 'Video ngắn/nội dung truyền thông trên mạng xã hội' },
-    { v: 'event', key: 'Event_Content', l: 'Nội dung truyền thông tại sự kiện trực tiếp' },
+    { v: 'event', key: 'Event_Content', l: 'Sự kiện trải nghiệm “Tính Tới Tính Lui”' },
+    { v: 'play', key: 'Stage_Play', l: 'Show kịch “Tiền Tiêu Hậu Tính”' },
     { v: 'other', key: 'Other', l: 'Nội dung khác' },
     { v: 'dontremember', key: 'DontRemember', l: 'Không nhớ rõ' }
   ];
@@ -39,6 +40,14 @@
     { v: 'yes', l: 'Đã từng' },
     { v: 'no', l: 'Chưa từng' },
     { v: 'unsure', l: 'Không chắc/Không nhớ' }
+  ];
+
+  const FREQUENCY = [
+    { v: '1', l: '1 lần' },
+    { v: '2-3', l: '2-3 lần' },
+    { v: '4-5', l: '4-5 lần' },
+    { v: '5+', l: 'Trên 5 lần' },
+    { v: 'dontremember', l: 'Không nhớ rõ' }
   ];
 
   const scale = (labels) => labels.map((l, i) => ({ v: i + 1, l }));
@@ -71,7 +80,7 @@
           ['Sản phẩm', 'Tai nghe Bluetooth'],
           ['Giá ban đầu', '1.200.000đ'],
           ['Giá ưu đãi', '840.000đ'],
-          ['Mua trước trả sau (BNPL)', '280.000đ/kỳ × 3 kỳ'],
+          ['Mua trước - Trả sau (BNPL)', '280.000đ/kỳ × 3 kỳ'],
           ['Phí và lãi suất', '0đ'],
           ['Tính năng nổi bật', 'Chống ồn chủ động'],
           ['Đánh giá sản phẩm', '4,9/5'],
@@ -80,14 +89,14 @@
       }],
       context: [
         'Bạn đang sử dụng một chiếc tai nghe đã mua hơn một năm và vẫn hoạt động tốt. Tuy nhiên, khi học tập tại những nơi đông người, bạn thường gặp khó khăn trong việc tập trung vì tiếng ồn xung quanh.',
-        'Trong lúc lướt ứng dụng mua sắm, bạn nhìn thấy một chiếc tai nghe mới có tính năng chống ồn chủ động, đang được giảm giá và hỗ trợ Mua trước trả sau (BNPL).'
+        'Trong lúc lướt ứng dụng mua sắm, bạn nhìn thấy một chiếc tai nghe mới có tính năng chống ồn chủ động, đang được giảm giá và hỗ trợ Mua trước - Trả sau (BNPL).'
       ],
       questions: ['dc1'],
       feedbackTitle: 'Sản phẩm tốt chưa chắc đã là sản phẩm bạn cần.',
       feedback: ['Một sản phẩm có nhiều tính năng, được đánh giá cao hoặc đang giảm giá có thể rất hấp dẫn. Tuy nhiên, giá trị thực tế của sản phẩm còn phụ thuộc vào việc nó có đáp ứng nhu cầu sử dụng của bạn hay không.']
     },
     {
-      key: 'r2', num: 2, title: 'ƯU ĐÃI NÀO CÓ LỢI HƠN?',
+      key: 'r2', num: 2, title: 'ƯU ĐÃI DÀNH RIÊNG CHO BẠN',
       factor: 'total_cost', factorName: 'Tổng chi phí', exportName: 'Total_Payment_Cost', measure: 'Understanding of Total Payment Cost',
       cardQuestion: 'Cuối cùng mình phải trả bao nhiêu?',
       character: 'em-ut', say: 'Có voucher 100K nè, vậy là hời rồi ha?',
@@ -96,8 +105,8 @@
         tags: ['BNPL: voucher 100.000đ · lãi suất 0%']
       },
       tables: [{
-        title: 'So sánh hai phương thức thanh toán',
-        head: ['Thông tin', 'Thanh toán ngay', 'Mua trước trả sau (BNPL)'],
+        title: 'Thông tin sản phẩm',
+        head: ['Thông tin', 'Thanh toán ngay', 'Mua trước - Trả sau (BNPL)'],
         rows: [
           ['Sản phẩm', 'Giày sneaker', 'Giày sneaker'],
           ['Giá bán', '1.200.000đ', '1.200.000đ'],
@@ -110,13 +119,13 @@
       }],
       context: [
         'Bạn đang muốn mua một đôi giày sneaker. Khi đến bước thanh toán, ứng dụng cung cấp hai phương thức thanh toán khác nhau.',
-        'Nếu sử dụng Mua trước trả sau (BNPL), bạn sẽ nhận được voucher giảm giá 100.000đ và hưởng lãi suất 0%.'
+        'Nếu sử dụng Mua trước - Trả sau (BNPL), bạn sẽ nhận được voucher giảm giá 100.000đ và hưởng lãi suất 0%.'
       ],
       questions: ['dc2'],
       feedbackTitle: '0% lãi suất không nhất thiết đồng nghĩa với 0đ chi phí phát sinh.',
-      formula: ['Thanh toán ngay: 1.200.000đ', 'Mua trước trả sau (BNPL): 1.200.000 − 100.000 + (30.000 × 4) = 1.220.000đ'],
+      formula: ['Thanh toán ngay: 1.200.000đ', 'Mua trước - Trả sau (BNPL): 1.200.000 − 100.000 + (30.000 × 4) = 1.220.000đ'],
       feedback: [
-        'Mặc dù có voucher giảm giá và lãi suất 0%, tổng chi phí của phương thức Mua trước trả sau (BNPL) vẫn cao hơn 20.000đ.',
+        'Mặc dù có voucher giảm giá và lãi suất 0%, tổng chi phí của phương thức Mua trước - Trả sau (BNPL) vẫn cao hơn 20.000đ.',
         'Điều quan trọng là xem xét toàn bộ số tiền phải trả, thay vì chỉ chú ý đến ưu đãi hoặc số tiền thanh toán mỗi kỳ.'
       ]
     },
@@ -136,7 +145,7 @@
         rows: [
           ['Sản phẩm', 'Loa Bluetooth'],
           ['Giá bán', '1.800.000đ'],
-          ['Mua trước trả sau (BNPL)', '600.000đ/tháng × 3 tháng'],
+          ['Mua trước - Trả sau (BNPL)', '600.000đ/tháng × 3 tháng'],
           ['Phí và lãi suất', '0đ'],
           ['Hạn mức còn khả dụng', '4.000.000đ']
         ]
@@ -152,7 +161,7 @@
       }],
       note: 'Giả định thu nhập cố định, chi phí sinh hoạt và khoản trả góp hiện có không thay đổi trong ba tháng tiếp theo.',
       context: [
-        'Bạn đã muốn mua chiếc loa Bluetooth này từ lâu. Khi kiểm tra ứng dụng mua sắm, bạn nhận thấy hạn mức Mua trước trả sau (BNPL) còn đủ để thực hiện giao dịch.',
+        'Bạn đã muốn mua chiếc loa Bluetooth này từ lâu. Khi kiểm tra ứng dụng mua sắm, bạn nhận thấy hạn mức Mua trước - Trả sau (BNPL) còn đủ để thực hiện giao dịch.',
         'Thay vì thanh toán toàn bộ giá trị sản phẩm ngay lập tức, bạn có thể chia khoản thanh toán thành ba tháng.'
       ],
       questions: ['dc3'],
@@ -175,7 +184,7 @@
         rows: [
           ['Sản phẩm', 'Balo'],
           ['Giá bán', '900.000đ'],
-          ['Mua trước trả sau (BNPL)', '300.000đ/kỳ × 3 kỳ'],
+          ['Mua trước - Trả sau (BNPL)', '300.000đ/kỳ × 3 kỳ'],
           ['Lãi suất', '0%'],
           ['Ngày đến hạn', 'Ngày 05 hằng tháng'],
           ['Ngày nhận lương', 'Ngày 10 hằng tháng'],
@@ -184,7 +193,7 @@
         ]
       }],
       context: [
-        'Bạn đang cân nhắc mua một chiếc balo bằng Mua trước trả sau (BNPL).',
+        'Bạn đang cân nhắc mua một chiếc balo bằng Mua trước - Trả sau (BNPL).',
         'Ứng dụng cho phép chia khoản thanh toán thành ba kỳ và hỗ trợ tính năng thanh toán tự động. Bạn thường nhận lương vào ngày 10 hằng tháng, trong khi khoản thanh toán đến hạn vào ngày 05.'
       ],
       questions: ['dc4'],
@@ -208,8 +217,10 @@
         head: ['Thông tin', 'Chi tiết'],
         rows: [
           ['Sản phẩm', 'Máy tính bảng 128GB'],
-          ['Giá bán', '3.000.000đ → 2.400.000đ'],
-          ['Mua trước trả sau (BNPL)', '600.000đ × 4 tháng'],
+          ['Giá gốc', '3.000.000đ'],
+          ['Giá Mua trước - Trả sau (BNPL)', '2.400.000đ'],
+          ['Đánh giá', '4,8/5 · Miễn phí vận chuyển'],
+          ['Mua trước - Trả sau (BNPL)', '600.000đ × 4 tháng'],
           ['Lãi suất', '0%'],
           ['Phí dịch vụ', '0đ'],
           ['Ngày đến hạn', 'Ngày 15 hằng tháng'],
@@ -241,7 +252,7 @@
     },
     dc2: {
       type: 'single', required: true, score: true, best: 'C', round: 'r2',
-      label: 'Nếu thanh toán đúng hạn, cách nào giúp bạn xác định đầy đủ tổng số tiền phải trả khi sử dụng Mua trước trả sau (BNPL) trong tình huống trên?',
+      label: 'Nếu thanh toán đúng hạn, cách nào giúp bạn xác định đầy đủ tổng số tiền phải trả khi sử dụng Mua trước - Trả sau (BNPL) trong tình huống trên?',
       options: [
         { v: 'A', l: 'Xem giá sau khi áp dụng voucher và mức lãi suất.' },
         { v: 'B', l: 'Xem tiền hàng của mỗi kỳ, chưa bao gồm phí dịch vụ.' },
@@ -275,7 +286,7 @@
     // DC5.1: không giới hạn số phương án, không báo trước có 4 yếu tố trọng tâm (factor = yếu tố trọng tâm)
     dc51: {
       type: 'multi', required: true, round: 'final', code: 'DC5.1',
-      label: 'Trước khi quyết định có mua chiếc máy tính bảng bằng Mua trước trả sau (BNPL) hay không, bạn sẽ xem xét những thông tin nào?',
+      label: 'Trước khi quyết định có mua chiếc máy tính bảng bằng Mua trước - Trả sau (BNPL) hay không, bạn sẽ xem xét những thông tin nào?',
       hint: 'Bạn có thể chọn nhiều phương án.',
       exclusive: ['F09'],
       options: [
@@ -294,7 +305,7 @@
       type: 'single', required: true, round: 'final', code: 'DC5.2',
       label: 'Sau khi xem xét những thông tin trên, đâu là lựa chọn gần nhất với quyết định của bạn ở thời điểm hiện tại?',
       options: [
-        { v: 'A', l: 'Mua chiếc máy tính bảng bằng Mua trước trả sau (BNPL).' },
+        { v: 'A', l: 'Mua chiếc máy tính bảng bằng Mua trước - Trả sau (BNPL).' },
         { v: 'B', l: 'Mua chiếc máy tính bảng bằng hình thức thanh toán ngay nếu có đủ tiền.' },
         { v: 'C', l: 'Tìm một sản phẩm khác phù hợp hơn.' },
         { v: 'D', l: 'Trì hoãn việc mua chiếc máy tính bảng.' },
@@ -306,18 +317,18 @@
   const INFO_OPTIONS = DC_FIELDS.dc51.options.filter((o) => !o.unsure).map((o) => o.v); // F01-F08
 
   const EVAL_ITEMS = [
-    'Nội dung chiến dịch gần gũi với trải nghiệm và mối quan tâm của Gen Z.',
+    'Nội dung chiến dịch gần gũi phù hợp với trải nghiệm và mối quan tâm của tôi.',
     'Hình ảnh và cách thể hiện của chiến dịch thu hút sự chú ý của tôi.',
-    'Nội dung chiến dịch dễ hiểu và dễ tiếp nhận.',
-    'Cách truyền tải thông điệp tạo được sự khác biệt và khiến tôi ghi nhớ.',
+    'Thông điệp của chiến dịch được truyền tải một cách dễ hiểu.',
+    'Cách truyền tải thông điệp của chiến dịch có sự khác biệt so với những nội dung truyền thông khác mà tôi từng tiếp cận.',
     'Chiến dịch truyền tải vấn đề một cách gần gũi, không tạo cảm giác áp đặt.',
-    'Nội dung chiến dịch khiến tôi suy nghĩ nhiều hơn về quyết định mua sắm bằng BNPL.'
+    'Nội dung chiến dịch khiến tôi suy nghĩ nhiều hơn về quyết định mua sắm bằng Mua trước - Trả sau (BNPL).'
   ];
 
   const INT_ITEMS = [
-    { key: 'int1', code: 'INT1', l: 'Trong những lần mua sắm tiếp theo, tôi có ý định cân nhắc kỹ trước khi quyết định chi tiêu bằng Mua trước trả sau (BNPL).' },
-    { key: 'int2', code: 'INT2', l: 'Trong những lần sử dụng Mua trước trả sau (BNPL) tiếp theo, tôi dự định kiểm tra tổng chi phí, khả năng chi trả và nghĩa vụ thanh toán trước khi quyết định mua.' },
-    { key: 'int3', code: 'INT3', l: 'Trong tương lai, tôi có ý định chủ động cân nhắc các yếu tố liên quan trước khi quyết định chi tiêu bằng Mua trước trả sau (BNPL).' }
+    { key: 'int1', code: 'INT1', l: 'Trong những lần mua sắm tiếp theo, tôi có ý định cân nhắc kỹ trước khi quyết định chi tiêu bằng Mua trước - Trả sau (BNPL).' },
+    { key: 'int2', code: 'INT2', l: 'Trong những lần sử dụng Mua trước - Trả sau (BNPL) tiếp theo, tôi dự định kiểm tra tổng chi phí, khả năng chi trả và nghĩa vụ thanh toán trước khi quyết định mua.' },
+    { key: 'int3', code: 'INT3', l: 'Trong tương lai, tôi có ý định chủ động cân nhắc các yếu tố liên quan trước khi quyết định chi tiêu bằng Mua trước - Trả sau (BNPL).' }
   ];
 
   /* ---------- Định nghĩa toàn bộ trường dữ liệu ----------
@@ -325,6 +336,7 @@
    */
   const fields = {
     consent: { type: 'bool', required: true },
+    email: { type: 'email', required: true, label: 'Địa chỉ email của bạn:' },
     age: {
       type: 'single', required: true, label: 'Bạn thuộc nhóm tuổi nào?',
       options: [{ v: 'under18', l: 'Dưới 18 tuổi' }, { v: '18-24', l: '18-24 tuổi' }, { v: 'over24', l: 'Trên 24 tuổi' }]
@@ -337,33 +349,35 @@
       type: 'single', required: true, label: 'Bạn đã từng sử dụng hình thức Mua trước - Trả sau (BNPL) chưa?',
       options: [{ v: 'yes', l: 'Đã từng/Đang sử dụng' }, { v: 'no', l: 'Chưa từng sử dụng' }]
     },
-    q1: { type: 'text', label: 'Trong khoảng 2-3 tháng gần đây, bạn có nhớ đã từng bắt gặp chiến dịch truyền thông nào liên quan đến việc sử dụng BNPL không? Nếu có, hãy ghi tên hoặc mô tả những gì bạn nhớ.' },
+    q1: { type: 'text', label: 'Trong khoảng 2-3 tháng gần đây, bạn có nhớ đã từng bắt gặp chiến dịch truyền thông nào liên quan đến việc sử dụng Mua trước - Trả sau (BNPL) không? Nếu có, hãy ghi tên hoặc mô tả những gì bạn nhớ.' },
     q2: { type: 'single', required: true, label: 'Trước khi tham gia khảo sát, bạn đã từng nhìn thấy hoặc nghe đến chiến dịch Con Nhà “Lính”, Tính Rồi Mua chưa?', options: YES_NO_UNSURE },
-    q3: { type: 'multi', required: true, aware: true, label: 'Bạn đã biết đến hoặc tiếp cận chiến dịch thông qua những kênh nào?', hint: 'Có thể chọn nhiều phương án.', options: CHANNELS, exclusive: ['dontremember'] },
-    q4: { type: 'single', required: true, aware: true, label: 'Kênh nào giúp bạn biết đến chiến dịch lần đầu tiên?', options: CHANNELS },
-    q5: { type: 'multi', required: true, aware: true, label: 'Bạn đã từng xem hoặc nghe những nội dung nào thuộc chiến dịch?', hint: 'Có thể chọn nhiều phương án.', options: CONTENT, exclusive: ['dontremember'] },
-    q6: { type: 'single', required: true, aware: true, label: 'Nội dung nào để lại ấn tượng hoặc khiến bạn ghi nhớ nhiều nhất?', options: CONTENT.concat([{ v: 'none', key: 'None', l: 'Không có nội dung nào đặc biệt ấn tượng' }]) },
-    q7: { type: 'single', numeric: true, required: true, aware: true, label: 'Bạn đánh giá mức độ yêu thích tổng thể đối với chiến dịch như thế nào?', options: scale(['Hoàn toàn không yêu thích', 'Không yêu thích', 'Bình thường', 'Yêu thích', 'Rất yêu thích']) },
-    q8: { type: 'grid', required: true, aware: true, label: 'Bạn đánh giá mức độ đồng ý với những nhận định sau:', items: EVAL_ITEMS, options: scale(LIKERT7) },
-    q9: { type: 'text', aware: true, label: 'Điều gì ở chiến dịch khiến bạn ấn tượng hoặc ghi nhớ nhất?' },
-    q10: { type: 'text', aware: true, label: 'Bạn có nhớ thông điệp hoặc câu tagline chính của chiến dịch không? Nếu có, hãy ghi lại theo trí nhớ của bạn.' },
-    q11: { type: 'single', required: true, aware: true, label: 'Bạn đã từng nhìn thấy hoặc nghe đến tagline “Tính Tịch Tình TING, Mua Gì Cũng TÍNH” chưa?', options: YES_NO_UNSURE },
-    q12: {
+    q3: { type: 'multi', required: true, aware: true, label: 'Bạn đã biết đến hoặc tiếp cận chiến dịch Con Nhà “Lính”, Tính Rồi Mua thông qua những kênh nào?', hint: 'Có thể chọn nhiều phương án.', options: CHANNELS, exclusive: ['dontremember'] },
+    q4: { type: 'single', required: true, aware: true, label: 'Kênh nào giúp bạn biết đến chiến dịch Con Nhà “Lính”, Tính Rồi Mua lần đầu tiên?', options: CHANNELS },
+    q5: { type: 'single', required: true, aware: true, label: 'Trong thời gian chiến dịch diễn ra, bạn nhớ mình đã tiếp cận các nội dung của chiến dịch Con Nhà “Lính”, Tính Rồi Mua khoảng bao nhiêu lần?', options: FREQUENCY },
+    q6: { type: 'multi', required: true, aware: true, label: 'Bạn đã từng xem hoặc nghe những nội dung nào thuộc chiến dịch Con Nhà “Lính”, Tính Rồi Mua?', hint: 'Có thể chọn nhiều phương án.', options: CONTENT, exclusive: ['dontremember'] },
+    q7: { type: 'single', required: true, aware: true, label: 'Nội dung nào để lại ấn tượng hoặc khiến bạn ghi nhớ nhiều nhất?', options: CONTENT.concat([{ v: 'none', key: 'None', l: 'Không có nội dung nào đặc biệt ấn tượng' }]) },
+    q8: { type: 'single', numeric: true, required: true, aware: true, label: 'Bạn đánh giá mức độ yêu thích tổng thể đối với chiến dịch như thế nào?', options: scale(['Hoàn toàn không yêu thích', 'Không yêu thích', 'Bình thường', 'Yêu thích', 'Rất yêu thích']) },
+    q9: { type: 'grid', required: true, aware: true, label: 'Bạn đánh giá mức độ đồng ý với những nhận định sau:', items: EVAL_ITEMS, options: scale(LIKERT7) },
+    q10: { type: 'text', aware: true, label: 'Điều gì ở chiến dịch khiến bạn ấn tượng hoặc ghi nhớ nhất?' },
+    q11: { type: 'text', required: true, aware: true, label: 'Bạn có nhớ câu tagline chính của chiến dịch không? Nếu có, hãy ghi lại theo trí nhớ của bạn.', hint: 'Nếu không nhớ, bạn có thể ghi “Không nhớ”.' },
+    q12: { type: 'single', required: true, aware: true, label: 'Bạn đã từng nhìn thấy hoặc nghe đến tagline “Tính Tịch Tình TING, Mua Gì Cũng TÍNH” chưa?', options: YES_NO_UNSURE },
+    q13: {
       type: 'single', required: true, aware: true, best: 'B',
       label: 'Theo bạn, chiến dịch Con Nhà “Lính”, Tính Rồi Mua muốn truyền tải thông điệp nào sau đây?',
       options: [
-        { v: 'A', l: 'Khuyến khích người trẻ ưu tiên tiết kiệm và hạn chế sử dụng Mua trước trả sau (BNPL) trong các hoạt động mua sắm.' },
-        { v: 'B', l: 'Khuyến khích người trẻ cân nhắc nhu cầu, tổng chi phí, khả năng chi trả và nghĩa vụ thanh toán trước khi quyết định mua.' },
+        { v: 'A', l: 'Khuyến khích người trẻ ưu tiên tiết kiệm và hạn chế sử dụng Mua trước - Trả sau (BNPL) trong các hoạt động mua sắm.' },
+        { v: 'B', l: 'Khuyến khích người trẻ cân nhắc nhu cầu, tổng chi phí, khả năng chi trả và nghĩa vụ thanh toán trước khi quyết định mua sắm bằng Mua trước - Trả sau (BNPL).' },
         { v: 'C', l: 'Khuyến khích người trẻ tận dụng các ưu đãi và phương thức thanh toán linh hoạt để tối ưu hóa chi tiêu.' },
         { v: 'D', l: 'Khuyến khích người trẻ xây dựng thói quen theo dõi và thanh toán đúng hạn các khoản mua trước trả sau.' }
       ]
     },
-    q13: {
+    q14: {
       type: 'single', numeric: true, required: true, aware: true,
-      label: 'Sau khi tiếp cận chiến dịch, bạn nhận thấy thông điệp về việc cân nhắc trước khi sử dụng BNPL có ý nghĩa như thế nào đối với bản thân?',
+      label: 'Sau khi tiếp cận chiến dịch, bạn nhận thấy thông điệp về việc cân nhắc trước khi quyết định mua sắm bằng Mua trước - Trả sau (BNPL) có ý nghĩa như thế nào đối với bản thân?',
       // Mã 5 = Rất có ý nghĩa ... 1 = Hoàn toàn không có ý nghĩa
       options: [{ v: 5, l: 'Rất có ý nghĩa' }, { v: 4, l: 'Có ý nghĩa' }, { v: 3, l: 'Bình thường' }, { v: 2, l: 'Ít có ý nghĩa' }, { v: 1, l: 'Hoàn toàn không có ý nghĩa' }]
     },
+    q15: { type: 'text', aware: true, label: 'Theo bạn, chiến dịch Con Nhà “Lính”, Tính Rồi Mua có thể cải thiện điều gì để nội dung truyền thông trở nên phù hợp hoặc hữu ích hơn với người trẻ?' },
     wf1: {
       type: 'single', numeric: true, label: 'Bạn đánh giá trải nghiệm Tính Trước Khi Ting như thế nào?',
       options: scale(['Rất không hài lòng', 'Không hài lòng', 'Bình thường', 'Hài lòng', 'Rất hài lòng'])
@@ -374,7 +388,7 @@
   INT_ITEMS.forEach((it) => { fields[it.key] = { type: 'single', numeric: true, required: true, options: scale(LIKERT7), label: it.l }; });
 
   return {
-    SURVEY_VERSION: 'v2', // tăng khi đổi bảng hỏi; dữ liệu cũ giữ phiên bản cũ để không lẫn khi phân tích
+    SURVEY_VERSION: 'v3', // tăng khi đổi bảng hỏi; dữ liệu cũ giữ phiên bản cũ để không lẫn khi phân tích
     TEXT_MAX: 2000,
     fields,
     ROUNDS,
@@ -385,6 +399,7 @@
     INT_ITEMS,
     CHANNELS,
     CONTENT,
+    FREQUENCY,
     LIKERT7,
     // Câu 2 = Chưa từng / Không chắc: bỏ qua câu đánh giá nội dung chiến dịch, chuyển đến Decision Check
     KPI: { dcParticipants: 400, fullDecisionCheck: 200 },
@@ -396,7 +411,7 @@
       { v: 'invalid', l: 'Không hợp lệ' },
       { v: 'test', l: 'Dữ liệu thử nghiệm' }
     ],
-    // Từ khóa gợi ý cho Admin khi mã hóa thủ công câu trả lời mở (Câu 1 - nhận biết chiến dịch, Câu 10 - ghi nhớ thông điệp)
+    // Từ khóa gợi ý cho Admin khi mã hóa thủ công câu trả lời mở (Câu 1 - nhận biết chiến dịch, Câu 11 - ghi nhớ tagline)
     CAMPAIGN_KEYWORDS: ['con nhà lính', 'con nha linh', 'tính rồi mua', 'tinh roi mua', 'tính trước khi ting', 'tinh truoc khi ting', 'tính tịch tình ting', 'tinh tich tinh ting', 'lính'],
     MESSAGE_KEYWORDS: ['tính tịch tình ting', 'tinh tich tinh ting', 'mua gì cũng tính', 'mua gi cung tinh', 'trước khi ting', 'truoc khi ting', 'tính rồi mua', 'tinh roi mua'],
     LINKS: {
@@ -423,10 +438,10 @@
         'Mua trước, trả sau giúp bạn linh hoạt hơn trong chi tiêu, nhưng trước khi quyết định mua, bạn đã thực sự cân nhắc những gì?',
         'Hãy dành khoảng 7-10 phút để tham gia hành trình Tính Trước Khi Ting và thử xem bạn sẽ đưa ra lựa chọn như thế nào nhé!'
       ],
-      privacy: 'Thông tin bạn cung cấp được sử dụng cho mục đích khảo sát và đánh giá hiệu quả chiến dịch ‘Con Nhà “Lính”, Tính Rồi Mua’. Khảo sát không yêu cầu cung cấp thông tin nhận dạng cá nhân. Dữ liệu sẽ được tổng hợp và phân tích phục vụ mục đích nghiên cứu của dự án.',
+      privacy: 'Thông tin bạn cung cấp được sử dụng cho mục đích khảo sát và đánh giá hiệu quả chiến dịch ‘Con Nhà “Lính”, Tính Rồi Mua’. Địa chỉ email chỉ dùng để xác nhận người tham gia, không được công khai hay chia sẻ cho bên thứ ba. Dữ liệu sẽ được tổng hợp và phân tích phục vụ mục đích nghiên cứu của dự án.',
       consent: 'Tôi đã đọc và đồng ý tham gia khảo sát.',
       ineligibleTitle: 'Cảm ơn bạn đã quan tâm!',
-      ineligible: 'Khảo sát này dành cho bạn trẻ từ 18-24 tuổi, đang sinh sống, học tập hoặc làm việc tại TP.HCM và đã từng hoặc đang sử dụng BNPL. Rất tiếc bạn chưa thuộc nhóm đối tượng của khảo sát lần này. Chúc bạn luôn chi tiêu thông thái!',
+      ineligible: 'Khảo sát này dành cho bạn trẻ từ 18-24 tuổi, đang sinh sống, học tập hoặc làm việc tại TP.HCM và đã từng hoặc đang sử dụng Mua trước - Trả sau (BNPL). Rất tiếc bạn chưa thuộc nhóm đối tượng của khảo sát lần này. Chúc bạn luôn chi tiêu thông thái!',
       dcIntro: 'Bạn sắp trải qua một số tình huống mua sắm thường gặp trong cuộc sống. Hãy tưởng tượng mình đang thực sự ở trong những tình huống đó và lựa chọn phương án gần nhất với cách bạn sẽ đưa ra quyết định.',
       dcRules: [
         'Mỗi Round là một tình huống, hãy đọc kỹ thông tin trước khi chọn.',

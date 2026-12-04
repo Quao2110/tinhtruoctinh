@@ -12,10 +12,10 @@
   const VALIDITY = Object.fromEntries(S.VALIDITY.map((v) => [v.v, v.l]));
   const STEP_LABEL = {
     privacy: 'Quyền riêng tư', screening: 'Sàng lọc', campaign_awareness: 'Campaign · Câu 1-2',
-    campaign_channels: 'Campaign · Câu 3-4', campaign_content: 'Campaign · Câu 5-7', campaign_eval: 'Campaign · Câu 8',
-    campaign_recall: 'Campaign · Câu 9-10', dc_intro: 'Giới thiệu Decision Check',
+    campaign_channels: 'Campaign · Câu 3-5', campaign_content: 'Campaign · Câu 6-8', campaign_eval: 'Campaign · Câu 9',
+    campaign_recall: 'Campaign · Câu 10-11', dc_intro: 'Giới thiệu Decision Check',
     round_r1: 'Round 1', round_r2: 'Round 2', round_r3: 'Round 3', round_r4: 'Round 4', round_final: 'Final Round',
-    intention: 'Intention Check', campaign_message: 'Campaign · Câu 11-13', result: 'Kết quả', done: 'Hoàn tất', unknown: 'Không rõ'
+    intention: 'Intention Check', campaign_message: 'Campaign · Câu 12-15', result: 'Kết quả', done: 'Hoàn tất', unknown: 'Không rõ'
   };
   const dur = (s) => (s === null || s === undefined ? 'N/A' : `${Math.floor(s / 60)} phút ${String(s % 60).padStart(2, '0')} giây`);
 
@@ -169,11 +169,11 @@
     const who = q.key === 'q1' || q.key === 'q2' ? 'người hợp lệ đã trả lời' : 'người đã tiếp cận chiến dịch và trả lời';
     const sub = `${baseNote(q.base, who)}${q.type === 'multi' ? ' · chọn nhiều, tổng % có thể > 100%' : ''}${q.mean !== undefined ? ` · Trung bình ${fmt(q.mean)} (SD ${fmt(q.sd)})` : ''}`;
     let body = `<p class="q-label">${esc(q.label)}</p>`;
-    if (q.options) body += bars(q.options.map((x) => ({ ...x, label: (q.key === 'q12' ? x.v + '. ' : '') + x.label })));
+    if (q.options) body += bars(q.options.map((x) => ({ ...x, label: (q.key === 'q13' ? x.v + '. ' : '') + x.label })));
     if (q.items) body += meanBars(q.items.map((x) => ({ label: `${x.code}. ${x.text}`, ...x })), 7) + `<p class="hint">Trung bình CE1-CE6: ${fmt(q.overall.mean)} (SD ${fmt(q.overall.sd)}, n ${q.overall.n})</p>`;
     if (q.key === 'q1') body += codingBlock(c.q1Coding, 'Unaided Awareness (mã hóa thủ công)', 'q1');
-    if (q.key === 'q10') body += codingBlock(c.q10Coding, 'Message Recall (mã hóa thủ công)', 'q10');
-    if (q.key === 'q9') body += textList(c.openEnded.q9);
+    if (q.key === 'q11') body += codingBlock(c.q11Coding, 'Tagline Recall (mã hóa thủ công)', 'q11');
+    if (q.key === 'q10' || q.key === 'q15') body += textList(c.openEnded[q.key]);
     return panel(`${q.code}`, sub, body, q.type === 'text' || q.items ? 'wide' : '');
   }
   function codingBlock(k, title, key) {
@@ -183,13 +183,13 @@
   function renderCampaign() {
     const c = summary.campaign;
     $('[data-panel="campaign"]').innerHTML = `
-      <h2 class="section-title">Campaign Communication · Câu 1 - Câu 13</h2>
-      <p class="section-note">Câu 1-2 tính trên ${c.base} người hợp lệ đã trả lời Câu 2. Câu 3-13 chỉ hỏi người chọn “${esc(EXPO.yes)}” ở Câu 2 (${c.awareBase} người); mẫu số của từng câu là số người đã trả lời câu đó. Câu 1 và Câu 10 được Admin mã hóa thủ công (1 = đúng, 0 = không); tỷ lệ chỉ tính trên các câu đã mã hóa.</p>
+      <h2 class="section-title">Campaign Communication · Câu 1 - Câu 15</h2>
+      <p class="section-note">Câu 1-2 tính trên ${c.base} người hợp lệ đã trả lời Câu 2. Câu 3-15 chỉ hỏi người chọn “${esc(EXPO.yes)}” ở Câu 2 (${c.awareBase} người); mẫu số của từng câu là số người đã trả lời câu đó. Câu 1 và Câu 11 được Admin mã hóa thủ công (1 = đúng, 0 = không); tỷ lệ chỉ tính trên các câu đã mã hóa.</p>
       <div class="kpis">
         ${kpi('Unaided Awareness (Câu 1)', fmt(c.q1Coding.pct, '%'), `${c.q1Coding.yes}/${c.q1Coding.coded} câu đã mã hóa`, true)}
         ${kpiRate('Aided Awareness (Câu 2)', { n: c.awareBase, base: c.base, pct: c.base ? Math.round((c.awareBase / c.base) * 10000) / 100 : null }, '', true)}
-        ${kpi('Message Recall (Câu 10)', fmt(c.q10Coding.pct, '%'), `${c.q10Coding.yes}/${c.q10Coding.coded} câu đã mã hóa`)}
-        ${kpiRate('Message Understanding (Câu 12)', c.understanding, `chọn ${F.q12.best}`, true)}
+        ${kpi('Tagline Recall (Câu 11)', fmt(c.q11Coding.pct, '%'), `${c.q11Coding.yes}/${c.q11Coding.coded} câu đã mã hóa`)}
+        ${kpiRate('Message Understanding (Câu 13)', c.understanding, `chọn ${F.q13.best}`, true)}
       </div>
       <div class="grid2">${c.questions.map((q) => questionPanel(q, c)).join('')}</div>`;
   }
@@ -314,7 +314,7 @@
   const addOpts = (name, list) => { const s = $(`#filters [name="${name}"]`); list.forEach((o) => s.insertAdjacentHTML('beforeend', `<option value="${esc(o.v)}">${esc(o.l)}</option>`)); };
   addOpts('exposure', F.q2.options);
   addOpts('channel', F.q3.options.filter((o) => o.v !== 'dontremember'));
-  addOpts('content', F.q5.options.filter((o) => o.v !== 'dontremember'));
+  addOpts('content', F.q6.options.filter((o) => o.v !== 'dontremember'));
   addOpts('validity', S.VALIDITY);
   const filterQuery = () => new URLSearchParams(Array.from(new FormData($('#filters'))).filter(([, v]) => v)).toString();
   let filterTimer;
@@ -407,18 +407,18 @@
         <option value="">Chưa mã hóa</option><option value="1" ${coding[key] === 1 ? 'selected' : ''}>1 · Đúng</option><option value="0" ${coding[key] === 0 ? 'selected' : ''}>0 · Không đúng</option></select></label>`;
     let html = isAdmin() ? `<form class="admin-edit" id="editForm" data-id="${esc(r.id)}">
         <label>Trạng thái dữ liệu<select name="validity"><option value="">Tự động (${esc(VALIDITY[r.eligible === 1 ? 'valid' : r.eligible === 0 ? 'invalid' : ''] || 'chưa sàng lọc')})</option>${S.VALIDITY.map((v) => `<option value="${v.v}" ${r.validity === v.v ? 'selected' : ''}>${esc(v.l)}</option>`).join('')}</select></label>
-        ${codeSel('q1', 'Mã hóa Câu 1', d.q1_suggest)}${codeSel('q10', 'Mã hóa Câu 10', d.q10_suggest)}
+        ${codeSel('q1', 'Mã hóa Câu 1', d.q1_suggest)}${codeSel('q11', 'Mã hóa Câu 11', d.q11_suggest)}
         <button class="btn primary" type="submit">Lưu</button><span class="muted small" id="editMsg"></span></form>` : '';
     html += `<dl class="kv">${item('Response ID', r.id)}${item('Phiên bản', r.survey_version || 'v1')}${item('Trạng thái', STATUS[r.status])}${item('Trạng thái dữ liệu', VALIDITY[r.validityNow] || '–')}${item('Bắt đầu', r.startedAt)}${item('Tương tác gần nhất', r.updatedAt)}${item('Hoàn thành', r.completedAt)}${item('Nguồn truy cập', r.source)}${item('Màn hình cuối', STEP_LABEL[r.last_step] || r.last_step)}${item('Round đã hoàn thành', r.eligible === 1 ? `${d.rounds_completed}/5` : '–')}${item('Bấm Chia sẻ / Fanpage', `${r.events && r.events.share ? 'Có' : 'Không'} / ${r.events && r.events.fanpage ? 'Có' : 'Không'}`)}</dl>`;
-    html += `<div class="kv-group">Sàng lọc</div><dl class="kv">${ans('age', 'S1.')}${ans('location', 'S2.')}${ans('bnpl', 'S3.')}</dl>`;
+    html += `<div class="kv-group">Sàng lọc</div><dl class="kv">${item('S1. ' + F.email.label, a.email || '–')}${ans('age', 'S2.')}${ans('location', 'S3.')}${ans('bnpl', 'S4.')}</dl>`;
     html += `<div class="kv-group">Campaign Evaluation</div><dl class="kv">${ans('q1', 'Câu 1.')}${item('Câu 1 mã hóa', coding.q1 ?? 'Chưa mã hóa')}${ans('q2', 'Câu 2.')}`;
     if (a.q2 === 'yes') {
-      html += ['q3', 'q4', 'q5', 'q6', 'q7'].map((k) => ans(k, 'Câu ' + k.slice(1) + '.')).join('');
-      html += S.EVAL_ITEMS.map((t, i) => item(`CE${i + 1}. ${t}`, a.q8 && a.q8[i + 1] ? `${a.q8[i + 1]} – ${S.LIKERT7[a.q8[i + 1] - 1]}` : '–')).join('');
+      html += ['q3', 'q4', 'q5', 'q6', 'q7', 'q8'].map((k) => ans(k, 'Câu ' + k.slice(1) + '.')).join('');
+      html += S.EVAL_ITEMS.map((t, i) => item(`CE${i + 1}. ${t}`, a.q9 && a.q9[i + 1] ? `${a.q9[i + 1]} – ${S.LIKERT7[a.q9[i + 1] - 1]}` : '–')).join('');
       html += item('CE Mean', fmt(d.eval_mean));
-      html += ['q9', 'q10'].map((k) => ans(k, 'Câu ' + k.slice(1) + '.')).join('') + item('Câu 10 mã hóa', coding.q10 ?? 'Chưa mã hóa');
-      html += ['q11', 'q12', 'q13'].map((k) => ans(k, 'Câu ' + k.slice(1) + '.')).join('');
-    } else html += item('Ghi chú', 'Chưa từng / không chắc đã tiếp cận chiến dịch – bỏ qua Câu 3-13');
+      html += ['q10', 'q11'].map((k) => ans(k, 'Câu ' + k.slice(1) + '.')).join('') + item('Câu 11 mã hóa', coding.q11 ?? 'Chưa mã hóa');
+      html += ['q12', 'q13', 'q14', 'q15'].map((k) => ans(k, 'Câu ' + k.slice(1) + '.')).join('');
+    } else html += item('Ghi chú', 'Chưa từng / không chắc đã tiếp cận chiến dịch – bỏ qua Câu 3-15');
     html += '</dl>';
     S.ROUNDS.forEach((rd) => {
       const sec = d.round_seconds && d.round_seconds[rd.key];
@@ -436,7 +436,7 @@
       e.preventDefault();
       const fd = new FormData(f);
       const body = { validity: fd.get('validity') || null, coding: {} };
-      ['q1', 'q10'].forEach((k) => { if (a[k]) body.coding[k] = fd.get(k) === '' ? null : Number(fd.get(k)); });
+      ['q1', 'q11'].forEach((k) => { if (a[k]) body.coding[k] = fd.get(k) === '' ? null : Number(fd.get(k)); });
       try {
         await post('/api/admin/responses/' + f.dataset.id, body);
         $('#editMsg').textContent = 'Đã lưu.';

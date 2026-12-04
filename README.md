@@ -74,16 +74,16 @@ wrangler.toml                Cấu hình Cloudflare
 
 ## Logic khảo sát
 
-Introduction → Quyền riêng tư (phải đồng ý) → Screening → Campaign Evaluation (Câu 1-10) → Decision Check (Round 1-4 + Final Round) → Intention Check → Câu 11-13 (chỉ người đã tiếp cận) → Result & Website Feedback.
+Introduction → Quyền riêng tư (phải đồng ý) → Screening (email + 3 câu sàng lọc) → Campaign Evaluation (Câu 1-11) → Decision Check (Round 1-4 + Final Round) → Intention Check → Câu 12-15 (chỉ người đã tiếp cận) → Result & Website Feedback.
 
 - Không đạt 1 trong 3 tiêu chí sàng lọc → cảm ơn, kết thúc, lưu là **Invalid**.
-- Câu 2 chọn “Chưa từng” hoặc “Không chắc/Không nhớ” → bỏ qua Câu 3-13, sang thẳng Decision Check (vẫn làm Decision Check và Intention Check).
-- Câu 11-13 (nhận diện và hiểu thông điệp) hỏi **sau** Intention Check để không gợi ý đáp án trước các tình huống.
+- Câu 2 chọn “Chưa từng” hoặc “Không chắc/Không nhớ” → bỏ qua Câu 3-15, sang thẳng Decision Check (vẫn làm Decision Check và Intention Check).
+- Câu 12-15 (nhận diện tagline, hiểu thông điệp, mức ý nghĩa, góp ý) hỏi **sau** Intention Check để không gợi ý đáp án trước các tình huống.
 - Câu 4 và Câu 6 chỉ hiện các phương án đã chọn ở Câu 3 và Câu 5.
-- Decision Check (bảng hỏi v2): Round 1-4 mỗi Round một câu DC1-DC4, phương án A-E cố định thứ tự (E = “Tôi không chắc chắn”); đáp án đúng DC1 B, DC2 C, DC3 C, DC4 A. Bấm xác nhận là Round bị khóa (server giữ lựa chọn đầu tiên). Không hiện đáp án/điểm giữa các Round; kết quả chỉ hiện ở cuối.
+- Decision Check (bảng hỏi v3): Round 1-4 mỗi Round một câu DC1-DC4, phương án A-E cố định thứ tự (E = “Tôi không chắc chắn”); đáp án đúng DC1 B, DC2 C, DC3 C, DC4 A. Bấm xác nhận là Round bị khóa (server giữ lựa chọn đầu tiên). Không hiện đáp án/điểm giữa các Round; kết quả chỉ hiện ở cuối.
 - Final Round: DC5.1 chọn nhiều, không giới hạn (F01-F09; F09 “Tôi chưa xác định được” loại trừ các phương án khác); yếu tố trọng tâm F01, F03, F05, F07 không được báo trước. DC5.2 là quyết định mua, không tính điểm.
 - **Decision Check Score** = DC1 + DC2 + DC3 + DC4 (0-4). **Factor_Count** = số yếu tố trọng tâm được chọn ở DC5.1 (0-4); **Full_4_Factor_Selection** = 1 nếu chọn đủ 4; **Select_All** = 1 nếu chọn cả F01-F08. Điểm do server tự tính.
-- Phản hồi được đánh dấu **Completed** khi xong câu bắt buộc cuối cùng (Intention Check, hoặc Câu 13 với người đã tiếp cận). WF1/WF2 lưu khi bấm KẾT THÚC. Gửi lặp lại không tạo bản ghi trùng.
+- Phản hồi được đánh dấu **Completed** khi xong câu bắt buộc cuối cùng (Intention Check, hoặc Câu 14 với người đã tiếp cận). WF1/WF2 lưu khi bấm KẾT THÚC. Gửi lặp lại không tạo bản ghi trùng.
 - Tự động lưu sau mỗi màn hình/Round, đồng thời lưu trên trình duyệt nên tải lại trang không mất dữ liệu.
 
 ## Định nghĩa chỉ số trên Dashboard
@@ -93,7 +93,7 @@ Chỉ tính phản hồi **hợp lệ**: đạt sàng lọc và không bị Admi
 - **Full 4-Factor Selection Rate** = số người chọn đủ F01, F03, F05, F07 / số người hợp lệ đã trả lời DC5.1.
 - **Overall Intention Mean** = trung bình INT_Mean (kèm SD) của người hợp lệ trả lời đủ INT1-INT3. INT_Mean = (INT1 + INT2 + INT3) / 3. Nhập kết quả Baseline ở tab Intention để so sánh.
 - KPI: **Decision Check Participants ≥ 400** (người đủ điều kiện đã bắt đầu Round 1) và **Full Decision Check Participants ≥ 200** (hoàn thành DC1-DC4, DC5.1, DC5.2); đổi mục tiêu ở `KPI` trong file cấu hình.
-- **Unaided Awareness** (Câu 1) và **Message Recall** (Câu 10) do Admin mã hóa thủ công (1/0) ngay trong tab Campaign; tỷ lệ chỉ tính trên câu đã mã hóa. Hệ thống gợi ý theo từ khóa `CAMPAIGN_KEYWORDS` / `MESSAGE_KEYWORDS`.
+- **Unaided Awareness** (Câu 1) và **Tagline Recall** (Câu 11) do Admin mã hóa thủ công (1/0) ngay trong tab Campaign; tỷ lệ chỉ tính trên câu đã mã hóa. Hệ thống gợi ý theo từ khóa `CAMPAIGN_KEYWORDS` / `MESSAGE_KEYWORDS`.
 - Drop-off không tính người đang thực hiện (có hoạt động trong `ACTIVE_MINUTES` = 30 phút gần nhất).
 
 ## Xuất dữ liệu

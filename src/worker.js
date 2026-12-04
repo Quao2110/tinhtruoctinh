@@ -140,7 +140,8 @@ async function saveAnswers(request, env, id, ctx) {
   next.eligible = elig;
 
   if (action === 'screen') {
-    if (elig === null) return json({ error: 'Vui lòng trả lời đủ 3 câu hỏi sàng lọc.' }, 400);
+    if (!next.answers.email) return json({ error: 'Vui lòng nhập địa chỉ email hợp lệ.' }, 400);
+    if (elig === null) return json({ error: 'Vui lòng trả lời đủ các câu hỏi sàng lọc.' }, 400);
     if (!elig) { next.status = 'invalid'; next.completed_at = new Date().toISOString(); }
   } else if (action === 'dc_start') {
     // Bắt đầu Decision Check (vào Round 1): dùng cho KPI Decision Check Participants và thời gian Round 1
@@ -179,10 +180,10 @@ function filterResponses(list, q) {
   if (g('validity')) list = list.filter((r) => validityOf(r) === g('validity'));
   if (g('exposure')) list = list.filter((r) => r.answers.q2 === g('exposure'));
   if (g('channel')) list = list.filter((r) => (r.answers.q3 || []).includes(g('channel')));
-  if (g('content')) list = list.filter((r) => (r.answers.q5 || []).includes(g('content')));
+  if (g('content')) list = list.filter((r) => (r.answers.q6 || []).includes(g('content')));
   if (g('from')) list = list.filter((r) => vnTime(r.started_at).slice(0, 10) >= g('from'));
   if (g('to')) list = list.filter((r) => vnTime(r.started_at).slice(0, 10) <= g('to'));
-  if (g('q')) list = list.filter((r) => r.id.includes(g('q').toLowerCase()));
+  if (g('q')) list = list.filter((r) => r.id.includes(g('q').toLowerCase()) || String(r.answers.email || '').includes(g('q').toLowerCase()));
   const needD = g('module') || g('dc') || g('final') || num('int_min') !== null || num('int_max') !== null;
   if (needD) {
     list = list.map((r) => ({ r, d: derived(r.answers, r.rounds_done, r.events) }));
@@ -238,7 +239,7 @@ async function adminRoute(request, env, url, ip, ctx) {
       validity = body.validity;
     }
     const coding = { ...r.coding };
-    ['q1', 'q10'].forEach((k) => {
+    ['q1', 'q11'].forEach((k) => {
       if (!(k in (body.coding || {}))) return;
       const v = body.coding[k];
       if (v === null) delete coding[k]; else if (v === 0 || v === 1) coding[k] = v;

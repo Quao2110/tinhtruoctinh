@@ -298,12 +298,13 @@ p { margin: 0 0 .8em; }
 .sel-count { font-size: 13px; color: var(--muted); margin-top: 8px; text-align: right; }
 .sel-count b { color: var(--pink-ink); }
 
-textarea.text-input {
+textarea.text-input, input.text-input {
   width: 100%; min-height: 96px; resize: vertical;
   border: 2px solid var(--field); border-radius: var(--radius-sm); padding: 12px 14px;
   font: inherit; color: var(--navy); background: #FFFCFE;
 }
-textarea.text-input:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 3px var(--pink-soft); }
+textarea.text-input:focus, input.text-input:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 3px var(--pink-soft); }
+input.text-input.one-line { min-height: 0; height: 48px; font-size: 16px; }
 .char-count { font-size: 12px; color: var(--muted); text-align: right; margin-top: 4px; }
 
 /* Thang đo (Likert / mức độ) */

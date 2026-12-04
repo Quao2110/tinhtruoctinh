@@ -5,7 +5,7 @@
   const F = S.fields;
   const T = S.texts;
   const ART = window.ART;
-  const LS_KEY = 'ttkt_state_v3';
+  const LS_KEY = 'ttkt_state_v4';
   const LETTERS = 'ABCDEFGH';
 
   const app = document.getElementById('app');
@@ -85,9 +85,11 @@
   S.ROUNDS.forEach((r) => { ROUND_BY_STEP['round_' + r.key] = r; });
   const aware = () => A().q2 === 'yes';
 
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   function isAnswered(key) {
     const f = F[key]; const v = A()[key];
     if (f.type === 'bool') return v === true;
+    if (f.type === 'email') return typeof v === 'string' && EMAIL_RE.test(v.trim());
     if (f.type === 'multi') return Array.isArray(v) && v.length > 0;
     if (f.type === 'grid') return !!v && f.items.every((_, i) => v[i + 1] !== undefined);
     return v !== undefined && v !== null && v !== '';
@@ -108,7 +110,7 @@
     s.push('dc_intro');
     S.ROUNDS.forEach((r) => s.push('round_' + r.key));
     s.push('intention');
-    if (aware()) s.push('campaign_message'); // Câu 11-13 hỏi sau Intention Check
+    if (aware()) s.push('campaign_message'); // Câu 12-15 hỏi sau Intention Check
     s.push('result');
     return s;
   }
@@ -120,9 +122,9 @@
   }
   function optionsFor(key) {
     const a = A();
-    // Câu 4 / Câu 6 chỉ hiện các phương án đã chọn ở Câu 3 / Câu 5
+    // Câu 4 / Câu 7 chỉ hiện các phương án đã chọn ở Câu 3 / Câu 6
     if (key === 'q4' && a.q3 && a.q3.length) return F.q4.options.filter((o) => a.q3.includes(o.v) || o.v === 'dontremember');
-    if (key === 'q6' && a.q5 && a.q5.length) return F.q6.options.filter((o) => a.q5.includes(o.v) || o.v === 'dontremember' || o.v === 'none');
+    if (key === 'q7' && a.q6 && a.q6.length) return F.q7.options.filter((o) => a.q6.includes(o.v) || o.v === 'dontremember' || o.v === 'none');
     return F[key].options;
   }
   function qChoice(key, num, opt) {
@@ -148,6 +150,12 @@
     return `<fieldset class="q" data-qwrap="${key}">${title(key, num, !F[key].required)}`
       + `<textarea class="text-input" data-text="${key}" maxlength="${S.TEXT_MAX}" placeholder="${esc(placeholder || 'Nhập câu trả lời của bạn...')}">${esc(v)}</textarea>`
       + `<div class="char-count"><span data-count="${key}">${v.length}</span>/${S.TEXT_MAX}</div></fieldset>`;
+  }
+  function qEmail(key, num) {
+    const v = A()[key] || '';
+    return `<fieldset class="q" data-qwrap="${key}">${title(key, num)}`
+      + `<input class="text-input one-line" type="email" inputmode="email" autocomplete="email" data-text="${key}" maxlength="254" placeholder="ten@email.com" value="${esc(v)}">`
+      + `<p class="q-err">Vui lòng nhập địa chỉ email hợp lệ.</p></fieldset>`;
   }
   function scaleRow(key, item, labels, value) {
     const btns = labels.map((l, i) => `<button type="button" class="scale-btn" role="radio" aria-checked="${value === i + 1}" aria-label="${i + 1} - ${esc(l)}" title="${esc(l)}" data-q="${key}"${item ? ` data-item="${item}"` : ''} data-v="${i + 1}">${i + 1}</button>`).join('');
@@ -195,7 +203,7 @@
       <div class="product-info">
         <div class="product-name">${esc(p.name)}</div>
         <div class="price-row"><span class="price">${esc(p.price)}</span>${p.oldPrice ? `<s class="old-price">${esc(p.oldPrice)}</s>` : ''}</div>
-        ${p.installment ? `<div class="installment"><span>Mua trước trả sau</span><b>${esc(p.installment)}</b></div>` : ''}
+        ${p.installment ? `<div class="installment"><span>Mua trước - Trả sau</span><b>${esc(p.installment)}</b></div>` : ''}
         ${(p.tags || []).map((t) => `<span class="ptag">${esc(t)}</span>`).join('')}
         ${p.meta ? `<div class="pmeta">★ ${esc(p.meta)}</div>` : ''}
       </div></div>`;
@@ -220,7 +228,7 @@
         <h1>TÍNH TRƯỚC KHI <span>TING</span></h1>
         <div class="tagline">${esc(T.tagline)}</div>
         ${T.intro.map((p) => `<p>${esc(p)}</p>`).join('')}
-        <div class="meta-row"><span class="chip">⏱ 7-10 phút</span><span class="chip">🔒 Ẩn danh</span><span class="chip">🛍 5 tình huống</span></div>
+        <div class="meta-row"><span class="chip">⏱ 7-10 phút</span><span class="chip">🔒 Bảo mật</span><span class="chip">🛍 5 tình huống</span></div>
         <button type="button" class="btn btn-primary btn-block" data-act="next">BẮT ĐẦU</button>
       </div>`
     },
@@ -243,10 +251,10 @@
       }
     },
     screening: {
-      required: ['age', 'location', 'bnpl'],
+      required: ['email', 'age', 'location', 'bnpl'],
       render: () => `${section('Màn hình 01 · Sàng lọc')}
         <h2 class="screen-title">Làm quen một chút nhé!</h2>
-        ${qChoice('age', '1.')}${qChoice('location', '2.', { cols: true })}${qChoice('bnpl', '3.')}
+        ${qEmail('email', '1.')}${qChoice('age', '2.')}${qChoice('location', '3.', { cols: true })}${qChoice('bnpl', '4.')}
         ${nav({ back: false })}`,
       async onNext() {
         const r = await saveWith('screen');
@@ -261,20 +269,20 @@
         ${qText('q1', 'Câu 1.')}${qChoice('q2', 'Câu 2.')}${nav()}`
     },
     campaign_channels: {
-      required: ['q3', 'q4'],
-      render: () => `${section('Campaign · Kênh tiếp cận')}${qChoice('q3', 'Câu 3.')}${qChoice('q4', 'Câu 4.')}${nav()}`
+      required: ['q3', 'q4', 'q5'],
+      render: () => `${section('Campaign · Kênh tiếp cận')}${qChoice('q3', 'Câu 3.')}${qChoice('q4', 'Câu 4.')}${qChoice('q5', 'Câu 5.')}${nav()}`
     },
     campaign_content: {
-      required: ['q5', 'q6', 'q7'],
-      render: () => `${section('Campaign · Nội dung tiếp cận')}${qChoice('q5', 'Câu 5.')}${qChoice('q6', 'Câu 6.')}${qChoice('q7', 'Câu 7.')}${nav()}`
+      required: ['q6', 'q7', 'q8'],
+      render: () => `${section('Campaign · Nội dung tiếp cận')}${qChoice('q6', 'Câu 6.')}${qChoice('q7', 'Câu 7.')}${qChoice('q8', 'Câu 8.')}${nav()}`
     },
     campaign_eval: {
-      required: ['q8'],
-      render: () => `${section('Campaign · Đánh giá nội dung')}${qGrid('q8', 'Câu 8.')}${nav()}`
+      required: ['q9'],
+      render: () => `${section('Campaign · Đánh giá nội dung')}${qGrid('q9', 'Câu 9.')}${nav()}`
     },
     campaign_recall: {
-      required: [],
-      render: () => `${section('Campaign · Ghi nhớ')}${qText('q9', 'Câu 9.')}${qText('q10', 'Câu 10.', 'Ghi lại theo trí nhớ của bạn (có thể để trống nếu không nhớ)')}${nav()}`
+      required: ['q11'],
+      render: () => `${section('Campaign · Ghi nhớ')}${qText('q10', 'Câu 10.')}${qText('q11', 'Câu 11.', 'Ghi lại theo trí nhớ của bạn')}${nav()}`
     },
     dc_intro: {
       render: () => `${section('Màn hình 03 · Decision Check')}
@@ -296,10 +304,10 @@
         ${nav({ next: aware() ? 'TIẾP TỤC' : 'XEM KẾT QUẢ' })}`
     },
     campaign_message: {
-      required: ['q11', 'q12', 'q13'],
+      required: ['q12', 'q13', 'q14'],
       render: () => `${section('Campaign · Thông điệp')}
         <h2 class="screen-title">Một chút về thông điệp chiến dịch</h2>
-        ${qChoice('q11', 'Câu 11.')}${qChoice('q12', 'Câu 12.', { letters: true })}${qChoice('q13', 'Câu 13.')}
+        ${qChoice('q12', 'Câu 12.')}${qChoice('q13', 'Câu 13.', { letters: true })}${qChoice('q14', 'Câu 14.')}${qText('q15', 'Câu 15.', 'Góp ý ngắn của bạn...')}
         ${nav({ next: 'XEM KẾT QUẢ' })}`
     },
     result: {
@@ -493,9 +501,11 @@
     if (!missing.length) return true;
     sfx('error');
     missing.forEach((k) => { const n = app.querySelector(`[data-qwrap="${k}"]`); if (n) n.classList.add('has-err'); });
-    if (missing.length === 1 && missing[0] === 'q8') {
-      const v = A().q8 || {};
-      const left = F.q8.items.filter((_, i) => v[i + 1] === undefined).length;
+    if (missing.length === 1 && missing[0] === 'email') {
+      toast('Vui lòng nhập địa chỉ email hợp lệ.');
+    } else if (missing.length === 1 && missing[0] === 'q9') {
+      const v = A().q9 || {};
+      const left = F.q9.items.filter((_, i) => v[i + 1] === undefined).length;
       toast(`Bạn còn ${left} nhận định chưa đánh giá.`);
     } else if (state.step.startsWith('round_')) {
       toast(missing.length > 1 ? `Bạn còn ${missing.length} câu chưa trả lời trong Round này.` : 'Hãy trả lời câu hỏi để xác nhận Round này nhé!');
@@ -594,12 +604,12 @@
       btn.closest('.opts').querySelectorAll('.opt').forEach((b) => b.setAttribute('aria-checked', String(arr.includes(b.dataset.v))));
       const counter = app.querySelector(`[data-selcount="${key}"] b`);
       if (counter) counter.textContent = arr.length;
-      // Câu phụ thuộc: cập nhật lại Câu 4 / Câu 6
-      const dep = key === 'q3' ? 'q4' : key === 'q5' ? 'q6' : null;
+      // Câu phụ thuộc: cập nhật lại Câu 4 / Câu 7
+      const dep = key === 'q3' ? 'q4' : key === 'q6' ? 'q7' : null;
       if (dep) {
         if (a[dep] !== undefined && !optionsFor(dep).some((o) => o.v === a[dep])) delete a[dep];
         const node = app.querySelector(`[data-qwrap="${dep}"]`);
-        if (node) node.outerHTML = qChoice(dep, dep === 'q4' ? 'Câu 4.' : 'Câu 6.');
+        if (node) node.outerHTML = qChoice(dep, dep === 'q4' ? 'Câu 4.' : 'Câu 7.');
       }
     } else {
       a[key] = val;
@@ -721,6 +731,7 @@
     if (!key) return;
     const v = e.target.value.slice(0, S.TEXT_MAX);
     if (v.trim()) A()[key] = v; else delete A()[key];
+    if (F[key].type === 'email' && isAnswered(key)) e.target.closest('[data-qwrap]').classList.remove('has-err');
     const c = app.querySelector(`[data-count="${key}"]`);
     if (c) c.textContent = v.length;
     persist();
