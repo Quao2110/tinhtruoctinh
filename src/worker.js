@@ -4,9 +4,9 @@ import metrics from '../lib/metrics.js';
 import table from '../lib/table.js';
 import { verifyUser, sessionCookie, clearCookie, currentUser } from './auth.js';
 
-const { S, sanitizeAnswers, keepLocked, eligibility, missingRequired, derived, roundComplete, countable, validityOf, ROUND_KEYS } = survey;
+const { S, sanitizeAnswers, keepLocked, eligibility, missingRequired, derived, roundComplete, countable, validityOf, ROUND_KEYS, endsAtQ2 } = survey;
 const { buildSummary } = metrics;
-const { toTable, vnTime } = table;
+const { toTable, sheetHeaders, vnTime } = table;
 
 const SEC_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
@@ -78,7 +78,7 @@ function sheetPayload(env, list, withCodebook) {
   const t = toTable(list);
   const body = {
     token: env.SHEETS_TOKEN,
-    header: [...t.header, 'Updated_At'],
+    header: [...sheetHeaders(t.header, t.descriptions), 'Updated_At'],
     rows: t.rows.map((row, i) => [...row, list[i].updated_at || ''])
   };
   if (withCodebook) body.descriptions = [...t.descriptions, 'Lần cập nhật cuối (UTC, dùng cho đồng bộ Google Sheets)'];
@@ -158,7 +158,7 @@ async function saveAnswers(request, env, id, ctx) {
     }
   } else if (action === 'complete') {
     const missing = missingRequired(next.answers);
-    const roundsLeft = ROUND_KEYS.filter((k) => !next.rounds_done.includes(k));
+    const roundsLeft = endsAtQ2(next.answers) ? [] : ROUND_KEYS.filter((k) => !next.rounds_done.includes(k));
     if (elig !== true || missing.length || roundsLeft.length) return json({ error: 'Còn câu hỏi bắt buộc chưa trả lời.', missing, roundsLeft }, 400);
     next.status = 'completed';
     next.completed_at = new Date().toISOString();

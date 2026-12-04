@@ -520,3 +520,16 @@ input.text-input.one-line { min-height: 0; height: 48px; font-size: 16px; }
 .muted-line { color: var(--muted); font-size: 14px; }
 .chosen.more li { border-style: dashed; background: var(--yellow-soft); }
 .chosen li.key { background: var(--mint-soft); }
+
+/* ---- Bản chỉnh sửa theo ghi chú: logo, giới thiệu, xác nhận tham gia, nút nhạc ---- */
+.music-btn { width: 36px; height: 36px; }
+.music-btn[aria-pressed="false"] { background: #fff; }
+.music-btn[aria-pressed="true"] .mus-off { display: none; }
+.hero-logo { display: block; max-width: 140px; max-height: 90px; margin: 0 auto 8px; object-fit: contain; }
+.hero .intro-text { text-align: left; margin-top: 10px; }
+.hero .intro-text p { margin: 0 0 10px; font-size: 15px; line-height: 1.6; }
+.hero .intro-go { font-weight: 800; color: var(--pink-ink); font-size: 17px; margin: 4px 0 12px; }
+.notice p { margin: 0 0 10px; }
+.notice p:last-child { margin-bottom: 0; }
+.consent-label { display: block; font-weight: 700; color: var(--navy); margin: 4px 0 8px; font-size: 14px; }
+input.text-input.ok { border-color: #2FB67C; background: #F1FFF8; }

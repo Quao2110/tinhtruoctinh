@@ -66,7 +66,7 @@ wrangler.toml                Cấu hình Cloudflare
 
 **Hình sản phẩm:** đang là SVG trong `public/js/art.js`. Muốn dùng ảnh thật, đặt ảnh vào `public/assets/products/` và thêm `image: 'assets/products/ten-anh.webp'` vào `product` của Round tương ứng.
 
-**Google Sheets:** website có thể tự đổ từng phản hồi về một Google Sheet qua Apps Script (bật bằng 2 secret `SHEETS_WEBHOOK_URL`, `SHEETS_TOKEN`). Cách cài: `scripts/google-sheets/HUONG-DAN.md`. Admin có nút **Đồng bộ Google Sheet** để gửi lại toàn bộ.
+**Google Sheets:** website có thể tự đổ từng phản hồi về một Google Sheet qua Apps Script (bật bằng 2 secret `SHEETS_WEBHOOK_URL`, `SHEETS_TOKEN`). Cách cài: `scripts/google-sheets/HUONG-DAN.md`. Admin có nút **Đồng bộ Google Sheet** để gửi lại toàn bộ. Trên Google Sheet, tiêu đề các cột câu hỏi là nguyên văn câu hỏi gốc; cột hệ thống và chỉ số tính toán giữ mã (xem sheet *Codebook*).
 
 **Font chiến dịch:** SVN-Whimsy (tiêu đề lớn), Kien-Bestoom (nhãn, số, giá) và iCiel Stabile (lời thoại nhân vật) đã gắn sẵn ở `public/assets/fonts/` (woff2, chỉ giữ chữ Latin + tiếng Việt).
 
@@ -74,16 +74,16 @@ wrangler.toml                Cấu hình Cloudflare
 
 ## Logic khảo sát
 
-Introduction → Quyền riêng tư (phải đồng ý) → Screening (email + 3 câu sàng lọc) → Campaign Evaluation (Câu 1-11) → Decision Check (Round 1-4 + Final Round) → Intention Check → Câu 12-15 (chỉ người đã tiếp cận) → Result & Website Feedback.
+Introduction → Quyền riêng tư (phải đồng ý) → Giới thiệu → Xác nhận tham gia (nhập cụm từ “Tôi đồng ý tham gia khảo sát”) → Screening (email + 3 câu sàng lọc) → Campaign Evaluation (Câu 1-15) → Decision Check (Round 1-4 + Final Round) → Intention Check → Result & Website Feedback.
 
 - Không đạt 1 trong 3 tiêu chí sàng lọc → cảm ơn, kết thúc, lưu là **Invalid**.
-- Câu 2 chọn “Chưa từng” hoặc “Không chắc/Không nhớ” → bỏ qua Câu 3-15, sang thẳng Decision Check (vẫn làm Decision Check và Intention Check).
-- Câu 12-15 (nhận diện tagline, hiểu thông điệp, mức ý nghĩa, góp ý) hỏi **sau** Intention Check để không gợi ý đáp án trước các tình huống.
+- Câu 2 chọn “Chưa từng” hoặc “Không chắc/Không nhớ” → khảo sát kết thúc ngay, sang màn Cảm ơn (phản hồi được ghi là Completed, không có dữ liệu Decision Check / Intention Check).
+- Câu 3-15 chỉ hỏi người đã tiếp cận chiến dịch, toàn bộ hỏi trước Decision Check.
 - Câu 4 và Câu 6 chỉ hiện các phương án đã chọn ở Câu 3 và Câu 5.
 - Decision Check (bảng hỏi v3): Round 1-4 mỗi Round một câu DC1-DC4, phương án A-E cố định thứ tự (E = “Tôi không chắc chắn”); đáp án đúng DC1 B, DC2 C, DC3 C, DC4 A. Bấm xác nhận là Round bị khóa (server giữ lựa chọn đầu tiên). Không hiện đáp án/điểm giữa các Round; kết quả chỉ hiện ở cuối.
 - Final Round: DC5.1 chọn nhiều, không giới hạn (F01-F09; F09 “Tôi chưa xác định được” loại trừ các phương án khác); yếu tố trọng tâm F01, F03, F05, F07 không được báo trước. DC5.2 là quyết định mua, không tính điểm.
 - **Decision Check Score** = DC1 + DC2 + DC3 + DC4 (0-4). **Factor_Count** = số yếu tố trọng tâm được chọn ở DC5.1 (0-4); **Full_4_Factor_Selection** = 1 nếu chọn đủ 4; **Select_All** = 1 nếu chọn cả F01-F08. Điểm do server tự tính.
-- Phản hồi được đánh dấu **Completed** khi xong câu bắt buộc cuối cùng (Intention Check, hoặc Câu 14 với người đã tiếp cận). WF1/WF2 lưu khi bấm KẾT THÚC. Gửi lặp lại không tạo bản ghi trùng.
+- Phản hồi được đánh dấu **Completed** khi xong câu bắt buộc cuối cùng (Intention Check, hoặc Câu 2 với người chưa tiếp cận). WF1/WF2 lưu khi bấm KẾT THÚC. Gửi lặp lại không tạo bản ghi trùng.
 - Tự động lưu sau mỗi màn hình/Round, đồng thời lưu trên trình duyệt nên tải lại trang không mất dữ liệu.
 
 ## Định nghĩa chỉ số trên Dashboard

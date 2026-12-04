@@ -123,4 +123,38 @@
   }
 
   window.SFX = { play, setEnabled, get enabled() { return enabled; } };
+
+  /* Nhạc nền của nhóm: phát lặp lại sau lần chạm/bấm đầu tiên, bật/tắt bằng nút nốt nhạc (nhớ trên trình duyệt) */
+  const src = window.SURVEY && window.SURVEY.texts && window.SURVEY.texts.music;
+  const btn = document.getElementById('btnMusic');
+  if (!src || !btn) return;
+  const MKEY = 'ttkt_music';
+  let musicOn = true;
+  try { musicOn = localStorage.getItem(MKEY) !== '0'; } catch (_) { /* bỏ qua */ }
+  const audio = new Audio();
+  audio.src = src; audio.loop = true; audio.preload = 'none'; audio.volume = 0.35;
+  let started = false;
+  const start = () => { if (musicOn && !document.hidden) audio.play().then(() => { started = true; }).catch(() => {}); };
+  const sync = () => {
+    btn.setAttribute('aria-pressed', String(musicOn));
+    btn.setAttribute('aria-label', musicOn ? 'Tắt nhạc nền' : 'Bật nhạc nền');
+    btn.title = btn.getAttribute('aria-label');
+  };
+  btn.hidden = false; sync();
+  const first = (e) => {
+    if (e.target && e.target.closest && e.target.closest('#btnMusic')) return;
+    ['pointerdown', 'keydown'].forEach((ev) => window.removeEventListener(ev, first));
+    start();
+  };
+  ['pointerdown', 'keydown'].forEach((ev) => window.addEventListener(ev, first, { passive: true }));
+  btn.addEventListener('click', () => {
+    musicOn = !musicOn;
+    try { localStorage.setItem(MKEY, musicOn ? '1' : '0'); } catch (_) { /* bỏ qua */ }
+    sync();
+    if (musicOn) start(); else audio.pause();
+  });
+  // Tạm dừng khi chuyển sang tab khác, phát tiếp khi quay lại
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) audio.pause(); else if (musicOn && started) audio.play().catch(() => {});
+  });
 })();

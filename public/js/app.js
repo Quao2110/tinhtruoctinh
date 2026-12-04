@@ -5,7 +5,7 @@
   const F = S.fields;
   const T = S.texts;
   const ART = window.ART;
-  const LS_KEY = 'ttkt_state_v4';
+  const LS_KEY = 'ttkt_state_v5';
   const LETTERS = 'ABCDEFGH';
 
   const app = document.getElementById('app');
@@ -106,12 +106,11 @@
   /* ---------------- Danh sách bước (có phân nhánh) ---------------- */
   function steps() {
     const s = ['intro', 'privacy', 'screening', 'campaign_awareness'];
-    if (aware()) s.push('campaign_channels', 'campaign_content', 'campaign_eval', 'campaign_recall');
-    s.push('dc_intro');
+    // Câu 2 = "Chưa từng" / "Không chắc": khảo sát kết thúc ngay sau Câu 2 (sang màn Cảm ơn)
+    if (A().q2 !== undefined && !aware()) return s;
+    s.push('campaign_channels', 'campaign_content', 'campaign_eval', 'campaign_recall', 'campaign_message', 'dc_intro');
     S.ROUNDS.forEach((r) => s.push('round_' + r.key));
-    s.push('intention');
-    if (aware()) s.push('campaign_message'); // Câu 12-15 hỏi sau Intention Check
-    s.push('result');
+    s.push('intention', 'result');
     return s;
   }
 
@@ -225,9 +224,11 @@
           const d = i === mid ? 0.55 : Math.abs(i - mid) * 0.18 - 0.1;
           return `<span class="cast-item actor ${side}${i === mid ? ' lead' : ''}" style="--i:${i};--d:${d.toFixed(2)}s">${ART.character(c)}</span>`;
         }).join('')}</div>
+        ${T.logo ? `<img class="hero-logo" src="${esc(T.logo)}" alt="${esc(T.logoAlt || '')}" onerror="this.remove()">` : ''}
         <h1>TÍNH TRƯỚC KHI <span>TING</span></h1>
         <div class="tagline">${esc(T.tagline)}</div>
-        ${T.intro.map((p) => `<p>${esc(p)}</p>`).join('')}
+        <div class="intro-text">${T.intro.map((p) => `<p>${esc(p)}</p>`).join('')}</div>
+        ${T.introGo ? `<p class="intro-go">${esc(T.introGo)}</p>` : ''}
         <div class="meta-row"><span class="chip">⏱ 7-10 phút</span><span class="chip">🔒 Bảo mật</span><span class="chip">🛍 5 tình huống</span></div>
         <button type="button" class="btn btn-primary btn-block" data-act="next">BẮT ĐẦU</button>
       </div>`
@@ -236,11 +237,12 @@
       noProgress: true,
       required: ['consent'],
       render: () => `${section('Trước khi bắt đầu')}
-        <h2 class="screen-title">Thông báo quyền riêng tư</h2>
-        <div class="notice">${esc(T.privacy)}</div>
+        <h2 class="screen-title">${esc(T.privacyTitle)}</h2>
+        <div class="notice">${T.privacy.map((p) => `<p>${esc(p)}</p>`).join('')}</div>
         <fieldset class="q" data-qwrap="consent" style="margin-bottom:6px">
-          <button type="button" class="toggle" role="checkbox" aria-checked="${A().consent === true}" data-q="consent" data-v="1"><span class="box"></span><span>${esc(T.consent)}</span></button>
-          <p class="q-err">Bạn cần đồng ý để tiếp tục.</p>
+          <label class="consent-label" for="consentInput">Nhập cụm từ: <b>“${esc(T.consentPhrase)}”</b></label>
+          <input id="consentInput" class="text-input one-line${A().consent === true ? ' ok' : ''}" type="text" data-consent="1" autocomplete="off" maxlength="120" placeholder="${esc(T.consentPhrase)}" value="${esc(state.consentText || '')}">
+          <p class="q-err">Vui lòng nhập đúng cụm từ “${esc(T.consentPhrase)}” để tiếp tục.</p>
         </fieldset>
         ${nav({ next: 'ĐỒNG Ý & TIẾP TỤC' })}`,
       async onNext() {
@@ -252,7 +254,7 @@
     },
     screening: {
       required: ['email', 'age', 'location', 'bnpl'],
-      render: () => `${section('Màn hình 01 · Sàng lọc')}
+      render: () => `${section('SCREENING')}
         <h2 class="screen-title">Làm quen một chút nhé!</h2>
         ${qEmail('email', '1.')}${qChoice('age', '2.')}${qChoice('location', '3.', { cols: true })}${qChoice('bnpl', '4.')}
         ${nav({ back: false })}`,
@@ -264,9 +266,16 @@
     },
     campaign_awareness: {
       required: ['q2'],
-      render: () => `${section('Màn hình 02 · Campaign Evaluation')}
+      render: () => `${section('Campaign Evaluation')}
         <h2 class="screen-title">Bạn có nhớ không?</h2>
-        ${qText('q1', 'Câu 1.')}${qChoice('q2', 'Câu 2.')}${nav()}`
+        ${qText('q1', 'Câu 1.')}${qChoice('q2', 'Câu 2.')}${nav()}`,
+      async onNext() {
+        if (aware()) return true;
+        // Chưa từng / Không chắc tiếp cận chiến dịch: ghi nhận hoàn thành và sang màn Cảm ơn
+        await saveWith('complete');
+        goTerminal('done');
+        return false;
+      }
     },
     campaign_channels: {
       required: ['q3', 'q4', 'q5'],
@@ -285,10 +294,10 @@
       render: () => `${section('Campaign · Ghi nhớ')}${qText('q10', 'Câu 10.')}${qText('q11', 'Câu 11.', 'Ghi lại theo trí nhớ của bạn')}${nav()}`
     },
     dc_intro: {
-      render: () => `${section('Màn hình 03 · Decision Check')}
+      render: () => `${section('Decision Check')}
         ${speech('em-trai-nhay', 'Sẵn sàng chưa nè?', 'center')}
         <h2 class="screen-title center">VÀO CUỘC THÔI!</h2>
-        <p class="lead">${esc(T.dcIntro)}</p>
+        ${T.dcIntro.map((p) => `<p class="lead">${esc(p)}</p>`).join('')}
         <ol class="step-list">${S.ROUNDS.map((r) => `<li><b>${r.final ? 'FINAL' : 'ROUND ' + r.num}</b>${esc(r.title)}</li>`).join('')}</ol>
         <ul class="rules">${T.dcRules.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
         ${nav({ next: 'BẮT ĐẦU TRẢI NGHIỆM' })}`,
@@ -296,19 +305,19 @@
     },
     intention: {
       required: S.INT_ITEMS.map((i) => i.key),
-      render: () => `${section('Màn hình 04 · Intention Check')}
+      render: () => `${section('Intention Check')}
         <h2 class="screen-title">${esc(T.intTitle)}</h2>
         <p class="lead">${esc(T.intIntro)}</p>
         <p class="q-hint">1 = Hoàn toàn không đồng ý · 7 = Hoàn toàn đồng ý</p>
         ${S.INT_ITEMS.map((it, i) => qLikert(it.key, `<span class="idx">${i + 1}.</span>${esc(it.l)}`)).join('')}
-        ${nav({ next: aware() ? 'TIẾP TỤC' : 'XEM KẾT QUẢ' })}`
+        ${nav({ next: 'XEM KẾT QUẢ' })}`
     },
     campaign_message: {
       required: ['q12', 'q13', 'q14'],
       render: () => `${section('Campaign · Thông điệp')}
         <h2 class="screen-title">Một chút về thông điệp chiến dịch</h2>
         ${qChoice('q12', 'Câu 12.')}${qChoice('q13', 'Câu 13.', { letters: true })}${qChoice('q14', 'Câu 14.')}${qText('q15', 'Câu 15.', 'Góp ý ngắn của bạn...')}
-        ${nav({ next: 'XEM KẾT QUẢ' })}`
+        ${nav()}`
     },
     result: {
       noBack: true,
@@ -335,7 +344,7 @@
       render: () => {
         const qs = r.questions.map((key, qi) => {
           const f = F[key];
-          const num = (f.code || key.toUpperCase()) + '.';
+          const num = ''; // không hiện mã câu (DC1, DC2...) trước câu hỏi
           if (f.type === 'text') return qText(key, num, 'Chia sẻ ngắn lý do của bạn...');
           return qChoice(key, num, { letters: f.type === 'single' ? true : false, counter: f.type === 'multi' }) + (qi < r.questions.length - 1 ? '<hr class="q-sep">' : '');
         }).join('');
@@ -378,7 +387,7 @@
         ${(r.formula || []).map((x) => `<div class="formula">${esc(x)}</div>`).join('')}
         ${(r.feedback || []).map((x) => `<p class="f-exp">${esc(x)}</p>`).join('')}</div>`;
     }).join('');
-    return `${section('Màn hình 05 · Kết quả')}
+    return `${section('Kết quả')}
       <h2 class="screen-title center">${esc(T.resultTitle)}</h2>
       <div class="score-wrap">
         ${speech(sc.decision >= 3 ? 'chi-ba' : 'em-ut', sc.decision >= 3 ? 'Tính kỹ ghê!' : 'Tính thêm chút nha!', 'center')}
@@ -412,13 +421,12 @@
     ineligible: () => `<div class="center">
         ${speech('chi-ba', 'Cảm ơn bạn nha!', 'center')}
         <h2 class="screen-title">${esc(T.ineligibleTitle)}</h2>
-        <p class="lead">${esc(T.ineligible)}</p>
-        <div class="slogan">${esc(T.slogan)}</div>
+        ${T.ineligible.map((p) => `<p class="lead">${esc(p)}</p>`).join('')}
         <button type="button" class="btn btn-primary btn-block btn-home" data-act="home">↩ VỀ TRANG ĐẦU</button></div>`,
     done: () => `<div class="center">
         ${speech('em-trai-nhay', 'TING!', 'center')}
         <h2 class="screen-title">${esc(T.doneTitle)}</h2>
-        <p class="lead">${esc(T.done)}</p>
+        ${T.done.map((p) => `<p class="lead">${esc(p)}</p>`).join('')}
         <div class="slogan">${esc(T.slogan)}</div>
         <div class="end-actions">
           ${S.LINKS && S.LINKS.fanpage ? `<a class="btn btn-ghost" href="${esc(S.LINKS.fanpage)}" target="_blank" rel="noopener" data-act="fanpage">VỀ FANPAGE CHIẾN DỊCH</a>` : ''}
@@ -726,7 +734,17 @@
     dance(c, Math.random() < 0.5 ? 'boing' : null);
     sfx('boing');
   });
+  const fold = (x) => String(x || '').normalize('NFC').toLowerCase().replace(/[.!\s]+$/g, '').replace(/\s+/g, ' ').trim();
   app.addEventListener('input', (e) => {
+    if (e.target.dataset.consent) {
+      state.consentText = e.target.value;
+      const ok = fold(e.target.value) === fold(T.consentPhrase);
+      if (ok) A().consent = true; else delete A().consent;
+      e.target.classList.toggle('ok', ok);
+      if (ok) e.target.closest('[data-qwrap]').classList.remove('has-err');
+      persist();
+      return;
+    }
     const key = e.target.dataset.text;
     if (!key) return;
     const v = e.target.value.slice(0, S.TEXT_MAX);

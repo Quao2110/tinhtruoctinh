@@ -432,21 +432,44 @@
         campaign_eval: { c: 'chi-ba-can', say: 'Chấm điểm giúp tụi mình nha!' },
         campaign_recall: { c: 'em-trai-nhay', say: 'Còn nhớ gì không nè?' },
         intention: { c: 'chi-ca', say: 'Lần sau mua sắm thì sao ta?' },
-        campaign_message: { c: 'chi-ca-lich', say: 'Sắp xong rồi đó!' }
+        campaign_message: { c: 'chi-ca-lich', say: 'Thông điệp là gì ta?' }
       },
+      // Logo hiển thị ở màn giới thiệu: đặt file ảnh vào public/assets/ rồi ghi đường dẫn ở đây (để trống = không hiện)
+      logo: '',
+      logoAlt: 'Mơ Nì',
       intro: [
-        'Mua trước, trả sau giúp bạn linh hoạt hơn trong chi tiêu, nhưng trước khi quyết định mua, bạn đã thực sự cân nhắc những gì?',
-        'Hãy dành khoảng 7-10 phút để tham gia hành trình Tính Trước Khi Ting và thử xem bạn sẽ đưa ra lựa chọn như thế nào nhé!'
+        'Chúng mình là Mơ Nì - nhóm sinh viên ngành Truyền thông đa phương tiện, Trường Đại học FPT, thực hiện chiến dịch truyền thông Con Nhà “Lính”, Tính Rồi Mua.',
+        'Sau một hành trình cùng người trẻ khám phá những câu chuyện xoay quanh Mua trước - Trả sau (BNPL), chúng mình mong muốn được lắng nghe những chia sẻ của bạn về cách bạn tiếp nhận, ghi nhớ và nhìn nhận những nội dung mà chiến dịch đã mang đến.',
+        'Bên cạnh việc nhìn lại chiến dịch, chúng mình cũng mời bạn tham gia một hành trình trải nghiệm những tình huống mua sắm quen thuộc, nơi bạn có thể khám phá cách mình đưa ra lựa chọn và chia sẻ những dự định trong tương lai.',
+        'Hành trình dự kiến kéo dài khoảng 7-10 phút. Hãy thoải mái trả lời dựa trên những gì bạn thực sự biết, nhớ, suy nghĩ và đã trải nghiệm mà không cần tra cứu thêm thông tin.',
+        'Mọi thông tin thu thập chỉ được sử dụng cho mục đích nghiên cứu và đánh giá dự án, không được công bố dưới hình thức nhận diện cá nhân.',
+        'Cảm ơn bạn đã trở thành một phần trong hành trình của Mơ Nì. Mỗi chia sẻ của bạn đều là một mảnh ghép ý nghĩa giúp chúng mình nhìn lại và hoàn thiện chiến dịch!'
       ],
-      privacy: 'Thông tin bạn cung cấp được sử dụng cho mục đích khảo sát và đánh giá hiệu quả chiến dịch ‘Con Nhà “Lính”, Tính Rồi Mua’. Địa chỉ email chỉ dùng để xác nhận người tham gia, không được công khai hay chia sẻ cho bên thứ ba. Dữ liệu sẽ được tổng hợp và phân tích phục vụ mục đích nghiên cứu của dự án.',
-      consent: 'Tôi đã đọc và đồng ý tham gia khảo sát.',
-      ineligibleTitle: 'Cảm ơn bạn đã quan tâm!',
-      ineligible: 'Khảo sát này dành cho bạn trẻ từ 18-24 tuổi, đang sinh sống, học tập hoặc làm việc tại TP.HCM và đã từng hoặc đang sử dụng Mua trước - Trả sau (BNPL). Rất tiếc bạn chưa thuộc nhóm đối tượng của khảo sát lần này. Chúc bạn luôn chi tiêu thông thái!',
-      dcIntro: 'Bạn sắp trải qua một số tình huống mua sắm thường gặp trong cuộc sống. Hãy tưởng tượng mình đang thực sự ở trong những tình huống đó và lựa chọn phương án gần nhất với cách bạn sẽ đưa ra quyết định.',
+      introGo: 'Giờ thì, let’s gooooo!',
+      privacyTitle: 'XÁC NHẬN THAM GIA KHẢO SÁT',
+      privacy: [
+        'Thông tin bạn cung cấp chỉ được sử dụng cho mục đích nghiên cứu và đánh giá hiệu quả chiến dịch Con Nhà “Lính”, Tính Rồi Mua.',
+        'Dữ liệu khảo sát sẽ được bảo mật, tổng hợp và phân tích mà không công bố dưới hình thức nhận diện cá nhân. Dữ liệu được lưu trữ trong vòng 06 tháng kể từ ngày bạn hoàn thành khảo sát và sẽ được xóa sau thời hạn này.',
+        'Việc tham gia khảo sát là hoàn toàn tự nguyện. Bạn có quyền dừng tham gia bất cứ lúc nào.',
+        'Bằng việc nhập cụm từ “Tôi đồng ý tham gia khảo sát” vào ô bên dưới, bạn xác nhận rằng mình đã đọc, hiểu các thông tin trên và tự nguyện đồng ý tham gia khảo sát.'
+      ],
+      // Người tham gia phải gõ (hoặc dán) đúng cụm từ này; không phân biệt hoa thường, bỏ qua dấu chấm cuối
+      consentPhrase: 'Tôi đồng ý tham gia khảo sát',
+      ineligibleTitle: 'HẸN BẠN Ở MỘT HÀNH TRÌNH KHÁC!',
+      ineligible: [
+        'Hành trình lần này được thiết kế dành cho một nhóm đối tượng cụ thể.',
+        'Cảm ơn bạn đã dành thời gian ghé thăm. Hy vọng chúng mình sẽ có cơ hội gặp lại bạn trong những hoạt động tiếp theo!'
+      ],
+      dcIntro: [
+        'Một chiếc deal hấp dẫn, một voucher bất ngờ hay một món đồ đã nằm lâu trong wishlist - nghe quen đúng không?',
+        'Chào mừng bạn đến với 5 vòng trải nghiệm mua sắm, nơi bạn là nhân vật chính trong mỗi tình huống. Hãy thử đặt mình vào từng câu chuyện, khám phá thông tin và đưa ra lựa chọn theo cách của riêng bạn.',
+        'Không cần mở ví, không cần thanh toán thật. Sẵn sàng chưa?'
+      ],
       dcRules: [
-        'Mỗi Round là một tình huống, hãy đọc kỹ thông tin trước khi chọn.',
-        'Khi đã sang Round tiếp theo, bạn không thể quay lại sửa lựa chọn.',
-        'Kết quả sẽ được hiển thị sau khi bạn hoàn thành toàn bộ khảo sát.'
+        'Mỗi Round là một tình huống mới. Hãy đọc kỹ thông tin trước khi đưa ra lựa chọn.',
+        'Khi bước sang Round tiếp theo, bạn sẽ không thể quay lại thay đổi câu trả lời.',
+        'Kết quả sẽ được bật mí sau khi bạn hoàn thành toàn bộ khảo sát.',
+        'Các tình huống và điều khoản thanh toán chỉ mang tính minh họa.'
       ],
       intTitle: 'CÒN NHỮNG LẦN MUA SẮM TIẾP THEO?',
       intIntro: 'Hãy cho biết mức độ đồng ý của bạn với những nhận định dưới đây dựa trên suy nghĩ và dự định thực tế của bản thân. Không có câu trả lời đúng hay sai.',
@@ -461,8 +484,14 @@
       closing: 'Không phải không mua, mà là tính rồi mới mua.',
       slogan: 'TÍNH TỊCH TÌNH TING - MUA GÌ CŨNG TÍNH!',
       scoreNote: 'Kết quả phản ánh lựa chọn của bạn trong các tình huống giả định, không phải đánh giá hành vi thực tế.',
-      doneTitle: 'Cảm ơn bạn đã tham gia!',
-      done: 'Câu trả lời của bạn đã được ghi nhận. Lần tới trước khi TING, nhớ TÍNH đủ 4 điều nhé!',
+      doneTitle: 'TING! CẢM ƠN BẠN ĐÃ ĐỒNG HÀNH!',
+      done: [
+        'Con Nhà “Lính”, Tính Rồi Mua cảm ơn bạn đã dành thời gian trải nghiệm và chia sẻ những góc nhìn của riêng mình. Mỗi câu trả lời của bạn đều là một đóng góp ý nghĩa giúp chúng mình nhìn lại và hoàn thiện chiến dịch.',
+        'Hành trình hôm nay đã khép lại, nhưng những câu chuyện mua sắm vẫn đang tiếp diễn.',
+        'Chúng mình hy vọng bạn sẽ luôn mang theo một chút TÍNH trước mỗi tiếng TING!'
+      ],
+      // Nhạc nền của nhóm (bật/tắt bằng nút nốt nhạc trên thanh trên cùng)
+      music: '/assets/audio/nhac-nhom.mp3',
       shareText: 'Trước khi TING, bạn đã TÍNH chưa? Thử hành trình Tính Trước Khi Ting nhé!'
     }
   };
