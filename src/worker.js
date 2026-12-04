@@ -93,7 +93,7 @@ async function pushToSheet(env, list, withCodebook) {
   return out;
 }
 function queueSheet(env, ctx, r) {
-  if (!sheetsOn(env) || !ctx) return;
+  if (!sheetsOn(env) || !ctx || (r.survey_version || 'v1') !== S.SURVEY_VERSION) return;
   ctx.waitUntil(pushToSheet(env, [r]).catch((e) => console.error('sheets', r.id, e.message)));
 }
 
@@ -264,7 +264,8 @@ async function adminRoute(request, env, url, ip, ctx) {
   if (path === '/api/admin/sheets-sync' && method === 'POST') {
     if (user.role !== 'admin') return json({ error: 'Tài khoản của bạn không có quyền đồng bộ dữ liệu.' }, 403);
     if (!sheetsOn(env)) return json({ error: 'Chưa cài đặt Google Sheets.' }, 400);
-    const list = (await allResponses(env.DB)).reverse(); // cũ → mới
+    // Chỉ đồng bộ phiên bản bảng hỏi hiện tại (cột của Sheet theo phiên bản này; dữ liệu phiên bản cũ vẫn nằm trong D1)
+    const list = (await allResponses(env.DB)).filter((r) => (r.survey_version || 'v1') === S.SURVEY_VERSION).reverse(); // cũ → mới
     let added = 0, updated = 0;
     for (let i = 0; i < Math.max(1, list.length); i += 300) {
       const out = await pushToSheet(env, list.slice(i, i + 300), i === 0);
@@ -369,7 +370,7 @@ export default {
     } catch (e) {
       if (e.status === 413) return json({ error: 'Dữ liệu gửi lên quá lớn.' }, 413);
       console.error(e);
-      return json({ error: 'Lỗi máy chủ.' }, 500);
+      return json({ error: 'Lỗi máy chủ.' + (e && e.message && e.message.startsWith('Google Sheets') ? ' ' + e.message : '') }, 500);
     }
   }
 };
