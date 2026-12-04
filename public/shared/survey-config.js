@@ -435,8 +435,8 @@
         campaign_message: { c: 'chi-ca-lich', say: 'Thông điệp là gì ta?' }
       },
       // Logo hiển thị ở màn giới thiệu: đặt file ảnh vào public/assets/ rồi ghi đường dẫn ở đây (để trống = không hiện)
-      logo: '',
-      logoAlt: 'Mơ Nì',
+      logo: '/assets/logo/con-nha-linh.webp',
+      logoAlt: 'Con Nhà “Lính”, Tính Rồi Mua',
       intro: [
         'Chúng mình là Mơ Nì - nhóm sinh viên ngành Truyền thông đa phương tiện, Trường Đại học FPT, thực hiện chiến dịch truyền thông Con Nhà “Lính”, Tính Rồi Mua.',
         'Sau một hành trình cùng người trẻ khám phá những câu chuyện xoay quanh Mua trước - Trả sau (BNPL), chúng mình mong muốn được lắng nghe những chia sẻ của bạn về cách bạn tiếp nhận, ghi nhớ và nhìn nhận những nội dung mà chiến dịch đã mang đến.',
