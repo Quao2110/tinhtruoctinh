@@ -215,12 +215,12 @@
     intro: {
       noProgress: true,
       render: () => `<div class="hero">
+        ${T.logo ? `<img class="hero-logo" src="${esc(T.logo)}" alt="${esc(T.logoAlt || '')}" onerror="this.remove()">` : ''}
         <div class="cast">${(T.cast || ['chi-tu']).map((c, i, all) => {
           const mid = Math.floor(all.length / 2), side = i === mid ? 'from-top' : i < mid ? 'from-l' : 'from-r';
           const d = i === mid ? 0.55 : Math.abs(i - mid) * 0.18 - 0.1;
           return `<span class="cast-item actor ${side}${i === mid ? ' lead' : ''}" style="--i:${i};--d:${d.toFixed(2)}s">${ART.character(c)}</span>`;
         }).join('')}</div>
-        ${T.logo ? `<img class="hero-logo" src="${esc(T.logo)}" alt="${esc(T.logoAlt || '')}" onerror="this.remove()">` : ''}
         <h1>TÍNH TRƯỚC KHI <span>TING</span></h1>
         <div class="tagline">${esc(T.tagline)}</div>
         <div class="intro-text">${T.intro.map((p) => `<p>${esc(p)}</p>`).join('')}</div>

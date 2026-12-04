@@ -525,7 +525,7 @@ input.text-input.one-line { min-height: 0; height: 48px; font-size: 16px; }
 .music-btn { width: 36px; height: 36px; }
 .music-btn[aria-pressed="false"] { background: #fff; }
 .music-btn[aria-pressed="true"] .mus-off { display: none; }
-.hero-logo { display: block; width: min(78%, 300px); height: auto; margin: 4px auto 10px; object-fit: contain; filter: drop-shadow(0 6px 14px rgba(0,0,0,.18)); }
+.hero-logo { display: block; width: min(56%, 210px); height: auto; margin: 0 auto 6px; object-fit: contain; filter: drop-shadow(0 6px 14px rgba(0,0,0,.18)); }
 .hero .intro-text { text-align: left; margin-top: 10px; }
 .hero .intro-text p { margin: 0 0 10px; font-size: 15px; line-height: 1.6; }
 .hero .intro-go { font-weight: 800; color: var(--pink-ink); font-size: 17px; margin: 4px 0 12px; }
