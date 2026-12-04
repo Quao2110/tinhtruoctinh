@@ -75,7 +75,7 @@ const sheetsOn = (env) => !!(env.SHEETS_WEBHOOK_URL && env.SHEETS_TOKEN);
 function sheetPayload(env, list, withCodebook) {
   // eligible trong D1 là 1/0/NULL; bản đang xử lý có thể là true/false → đưa về như D1 để cột tính toán giống file xuất
   list = list.map((r) => ({ ...r, eligible: r.eligible === null || r.eligible === undefined ? null : (r.eligible === true || r.eligible === 1 ? 1 : 0) }));
-  const t = toTable(list);
+  const t = toTable(list, true);
   const body = {
     token: env.SHEETS_TOKEN,
     header: [...sheetHeaders(t.header, t.descriptions), 'Updated_At'],

@@ -49,10 +49,13 @@ function upsert(header, rows) {
 
   // Bảng chưa có tiêu đề hoặc tiêu đề đã đổi (thêm/bớt cột) → ghi lại tiêu đề, sắp lại dữ liệu cũ theo tên cột
   var current = lastRow >= 1 ? sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0] : [];
-  if (current.slice(0, width).join('\u0001') !== header.join('\u0001')) {
+  var reshaped = current.slice(0, width).join('\u0001') !== header.join('\u0001') || sh.getLastColumn() > width;
+  if (reshaped) {
     var pos = {};
     current.forEach(function (h, i) { if (h !== '') pos[h] = i; });
     data = data.map(function (r) { return header.map(function (h) { return pos[h] === undefined ? '' : r[pos[h]]; }); });
+    // xoá các cột thừa bên phải (cột cũ không còn dùng)
+    if (sh.getLastColumn() > width) sh.getRange(1, width + 1, sh.getMaxRows(), sh.getLastColumn() - width).clearContent();
     sh.getRange(1, 1, 1, width).setValues([header]).setFontWeight('bold');
     sh.setFrozenRows(1);
   } else {
@@ -85,9 +88,11 @@ function upsert(header, rows) {
     }
   });
 
+  // tiêu đề vừa đổi → ghi lại toàn bộ dữ liệu theo vị trí cột mới
+  if (reshaped) data.forEach(function (r, i) { changed[i] = true; });
   var keys = Object.keys(changed);
   if (!keys.length) return { added: added, updated: updated, skipped: skipped };
-  if (keys.length <= 5) {
+  if (keys.length <= 5 && !reshaped) {
     keys.forEach(function (k) { sh.getRange(Number(k) + 2, 1, 1, width).setValues([data[k].map(safe)]); });
   } else {
     sh.getRange(2, 1, data.length, width).setValues(data.map(function (r) { return r.map(safe); }));
