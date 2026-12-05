@@ -166,8 +166,8 @@
 
   /* C */
   function questionPanel(q, c) {
-    const who = q.key === 'q1' || q.key === 'q2' ? 'người hợp lệ đã trả lời' : 'người đã tiếp cận chiến dịch và trả lời';
-    const sub = `${baseNote(q.base, who)}${q.type === 'multi' ? ' · chọn nhiều, tổng % có thể > 100%' : ''}${q.mean !== undefined ? ` · Trung bình ${fmt(q.mean)} (SD ${fmt(q.sd)})` : ''}`;
+    // không hiện dòng "n = ..." dưới tên câu hỏi
+    const sub = [q.type === 'multi' ? 'Chọn nhiều, tổng % có thể > 100%' : '', q.mean !== undefined ? `Trung bình ${fmt(q.mean)} (SD ${fmt(q.sd)})` : ''].filter(Boolean).join(' · ');
     let body = `<p class="q-label">${esc(q.label)}</p>`;
     if (q.options) body += bars(q.options.map((x) => ({ ...x, label: (q.key === 'q13' ? x.v + '. ' : '') + x.label })));
     if (q.items) body += meanBars(q.items.map((x) => ({ label: `${x.code}. ${x.text}`, ...x })), 7) + `<p class="hint">Trung bình CE1-CE6: ${fmt(q.overall.mean)} (SD ${fmt(q.overall.sd)}, n ${q.overall.n})</p>`;
