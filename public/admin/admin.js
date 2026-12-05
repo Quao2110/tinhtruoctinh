@@ -84,7 +84,7 @@
       return `<div class="bar-row"><div class="bar-label" title="${esc(x.label)}">${esc(x.label)}</div><div class="bar-track"><div class="bar-fill ${o.cls ? o.cls(x) : x.best ? 'good' : ''}" style="width:${(val / max) * 100}%"></div></div><div class="bar-val">${right}</div></div>`;
     }).join('')}</div>`;
   }
-  const meanBars = (list, max) => bars(list, { value: (x) => x.mean || 0, max, right: (x) => `${fmt(x.mean)} <small>(SD ${fmt(x.sd)} · n ${x.n})</small>`, cls: () => 'good' });
+  const meanBars = (list, max) => bars(list, { value: (x) => x.mean || 0, max, right: (x) => `${fmt(x.mean)} <small>(SD ${fmt(x.sd)})</small>`, cls: () => 'good' });
   function cols(list, xLabel) {
     const max = Math.max(1, ...list.map((x) => x.n));
     return `<div class="cols">${list.map((x) => `<div class="col"><div class="col-bar" style="height:${(x.n / max) * 100}%"><span>${x.n} · ${fmt(x.pct, '%')}</span></div><div class="col-x">${xLabel(x)}</div></div>`).join('')}</div>`;
@@ -100,7 +100,7 @@
     if (!isAdmin()) return `<span class="coded">${t.coded === null ? 'Chưa mã hóa' : 'Mã: ' + t.coded}</span>${hint}`;
     return `<span class="code-btns">${hint}${[1, 0].map((v) => `<button type="button" class="cbtn ${t.coded === v ? 'on' : ''}" data-code="${esc(t.id)}" data-key="${key}" data-v="${t.coded === v ? '' : v}" title="${v ? 'Đúng' : 'Không đúng'}${t.coded === v ? ' (bấm lại để bỏ mã)' : ''}">${v}</button>`).join('')}</span>`;
   }
-  const baseNote = (n, what) => `n = ${n} ${what}`;
+  const baseNote = () => ''; // không hiện dòng "n = ..." trong Admin
 
   /* ---------------- Tổng hợp ---------------- */
   async function loadSummary() {
@@ -170,7 +170,7 @@
     const sub = [q.type === 'multi' ? 'Chọn nhiều, tổng % có thể > 100%' : '', q.mean !== undefined ? `Trung bình ${fmt(q.mean)} (SD ${fmt(q.sd)})` : ''].filter(Boolean).join(' · ');
     let body = `<p class="q-label">${esc(q.label)}</p>`;
     if (q.options) body += bars(q.options.map((x) => ({ ...x, label: (q.key === 'q13' ? x.v + '. ' : '') + x.label })));
-    if (q.items) body += meanBars(q.items.map((x) => ({ label: `${x.code}. ${x.text}`, ...x })), 7) + `<p class="hint">Trung bình CE1-CE6: ${fmt(q.overall.mean)} (SD ${fmt(q.overall.sd)}, n ${q.overall.n})</p>`;
+    if (q.items) body += meanBars(q.items.map((x) => ({ label: `${x.code}. ${x.text}`, ...x })), 7) + `<p class="hint">Trung bình CE1-CE6: ${fmt(q.overall.mean)} (SD ${fmt(q.overall.sd)})</p>`;
     if (q.key === 'q1') body += codingBlock(c.q1Coding, 'Unaided Awareness (mã hóa thủ công)', 'q1');
     if (q.key === 'q11') body += codingBlock(c.q11Coding, 'Tagline Recall (mã hóa thủ công)', 'q11');
     if (q.key === 'q10' || q.key === 'q15') body += textList(c.openEnded[q.key]);
@@ -200,7 +200,7 @@
     return `<div class="panel wide"><h3>Round ${r.round} · ${esc(r.title)} <small class="muted">${esc(r.factor)} · ${esc(r.measure)}</small></h3>
       <details class="scenario"><summary>Xem tình huống</summary>${r.context.map((p) => `<p>${esc(p)}</p>`).join('')}${tables}${r.note ? `<p class="hint">${esc(r.note)}</p>` : ''}</details>
       <p class="q-label">${esc(r.code)}. ${esc(r.label)}</p>
-      <div class="p-sub">${baseNote(r.base, 'người hợp lệ đã trả lời')} · Đáp án đúng: <b>${esc(r.best)}</b> (thanh xanh)</div>
+      <div class="p-sub">Đáp án đúng: <b>${esc(r.best)}</b> (thanh xanh)</div>
       ${bars(r.options.map((x) => ({ ...x, label: `${x.v}. ${x.label}` })))}</div>`;
   }
   function renderDecision() {
@@ -210,7 +210,7 @@
       <h2 class="section-title">D1 · Tổng quan Decision Check</h2>
       <div class="kpis">
         ${d.factors.map((f) => kpiRate(`${f.code} · ${f.name}`, f, 'trả lời đúng')).join('')}
-        ${kpi('Decision Check Score trung bình', fmt(d.mean) + '<small>/4</small>', `SD ${fmt(d.sd)} · ${base}`, true)}
+        ${kpi('Decision Check Score trung bình', fmt(d.mean) + '<small>/4</small>', `SD ${fmt(d.sd)}`, true)}
         ${kpiRate('Đạt 4/4', d.perfect, '', true)}
         ${kpiRate('Đạt từ 3/4', d.atLeast3, '')}
       </div>
@@ -241,7 +241,7 @@
         ${panel('Phân bố số yếu tố trọng tâm được chọn (Factor_Count)', base, cols(e.factorCount, (x) => `${x.score}/4`))}
       </div>
       <h2 class="section-title">E2 · DC5.2 – Quyết định mua</h2>
-      ${panel('DC5.2', `${baseNote(e.decision.base, 'người hợp lệ đã trả lời')} · không tính điểm`, `<p class="q-label">${esc(e.decision.label)}</p>` + bars(e.decision.options.map(lab), { cls: () => 'alt' }))}`;
+      ${panel('DC5.2', 'Không tính điểm', `<p class="q-label">${esc(e.decision.label)}</p>` + bars(e.decision.options.map(lab), { cls: () => 'alt' }))}`;
   }
 
   /* F */
@@ -261,7 +261,7 @@
         <div class="h-value">${fmt(t.overall.mean)}<small>/7</small></div>
         <div class="h-sub">SD ${fmt(t.overall.sd)} · ${base}</div></div></div>
       ${panel('Điểm trung bình từng biến', base, meanBars(t.items.map((it) => ({ label: `${it.code}. ${it.text}`, ...it })), 7))}
-      ${panel('So sánh với Baseline (nghiên cứu ban đầu)', b.n ? `Baseline n = ${b.n}` : 'Nhập kết quả Baseline để so sánh', table(['Biến', 'n', 'Trung bình', 'SD', 'Baseline', 'Chênh lệch'], rows) + form)}
+      ${panel('So sánh với Baseline (nghiên cứu ban đầu)', b.n ? '' : 'Nhập kết quả Baseline để so sánh', table(['Biến', 'n', 'Trung bình', 'SD', 'Baseline', 'Chênh lệch'], rows) + form)}
       <h2 class="section-title">Phân bố 1-7</h2>
       <div class="grid3">${t.items.map((it) => panel(it.code, it.text, cols(it.dist.map((x) => ({ ...x, score: x.v })), (x) => x.score))).join('')}
         ${panel('INT_Mean', 'Phân bố điểm trung bình theo khoảng', cols(t.overallDist, (x) => x.v))}</div>
@@ -285,7 +285,7 @@
       ${panel('G1 · Theo mức độ tiếp cận chiến dịch (Câu 2)', '', table(head, g.byExposure.map(row)))}
       ${panel('G2 · Chọn đủ 4 yếu tố vs. chưa chọn đủ (DC5.1)', '', table(head, g.bySelection.map(row)))}
       ${panel('G3 · Theo Decision Check Score', 'Tỷ lệ chọn đủ 4 yếu tố ở Final Round theo điểm DC1-DC4', table(head, g.byScore.map(row))
-        + bars(g.byScore.map((x) => ({ label: x.label, n: x.fsN, pct: x.fullSelection, best: true })), { max: 100, right: (x) => `${fmt(x.pct, '%')} <small>(n ${x.n})</small>` }))}`;
+        + bars(g.byScore.map((x) => ({ label: x.label, n: x.fsN, pct: x.fullSelection, best: true })), { max: 100, right: (x) => `${fmt(x.pct, '%')}` }))}`;
   }
 
   /* H */
@@ -294,8 +294,8 @@
     $('[data-panel="website"]').innerHTML = `
       <h2 class="section-title">Website</h2>
       <div class="kpis">
-        ${kpi('WF1 · Mức độ hài lòng', fmt(w.wf1.mean) + '<small>/5</small>', `SD ${fmt(w.wf1.sd)} · n = ${w.wf1.base}`, true)}
-        ${kpi('Thời gian hoàn thành TB', dur(w.avgSeconds), `Trung vị ${dur(w.medianSeconds)} · n = ${w.durationBase}`)}
+        ${kpi('WF1 · Mức độ hài lòng', fmt(w.wf1.mean) + '<small>/5</small>', `SD ${fmt(w.wf1.sd)}`, true)}
+        ${kpi('Thời gian hoàn thành TB', dur(w.avgSeconds), `Trung vị ${dur(w.medianSeconds)}`)}
         ${kpiRate('Tỷ lệ bỏ dở', { n: w.dropped, base: w.dropBase, pct: w.dropRate }, `không tính ${w.active} người đang làm`)}
         ${kpiRate('Bấm Chia sẻ website', w.share, 'trên người hợp lệ')}
         ${kpiRate('Bấm Về Fanpage', w.fanpage, 'trên người hợp lệ')}
@@ -303,7 +303,7 @@
       </div>
       <div class="grid2">
         ${panel('WF1 · Mức độ hài lòng', baseNote(w.wf1.base, 'người hoàn thành đã trả lời'), bars(w.wf1.dist))}
-        ${panel('Thời gian từng Round (trung bình)', 'Từ lúc bắt đầu Round đến lúc xác nhận', bars(w.rounds.map((r) => ({ label: r.label, n: r.n, sec: r.avgSeconds })), { value: (x) => x.sec || 0, right: (x) => `${dur(x.sec)} <small>(n ${x.n})</small>` }))}
+        ${panel('Thời gian từng Round (trung bình)', 'Từ lúc bắt đầu Round đến lúc xác nhận', bars(w.rounds.map((r) => ({ label: r.label, n: r.n, sec: r.avgSeconds })), { value: (x) => x.sec || 0, right: (x) => `${dur(x.sec)}` }))}
         ${panel('Màn hình bỏ dở (Drop-off)', `${w.dropped} người hợp lệ bỏ dở · không tính người đang thực hiện`, bars(w.dropOff.map((x) => ({ label: STEP_LABEL[x.step] || x.step, n: x.n, pct: x.pct })), { cls: () => 'alt' }))}
         ${panel('Nguồn truy cập', 'Tất cả lượt bắt đầu (trừ dữ liệu thử nghiệm)', bars(w.sources))}
       </div>
